@@ -7,7 +7,7 @@ CREATE TABLE employee (
     first_name     VARCHAR(50)  NOT NULL,
     last_name      VARCHAR(50)  NOT NULL,
     email          VARCHAR(100) NOT NULL UNIQUE,          -- used as login
-    password_hash  VARCHAR(255) NOT NULL,                 -- never store plain text
+    password_hash  VARCHAR(255) NOT NULL,               
     employee_type  ENUM('Manager', 'Floor Level') NOT NULL DEFAULT 'Floor Level'
 );
 
