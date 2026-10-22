@@ -2,10 +2,6 @@
 DROP DATABASE IF EXISTS car_rental;
 CREATE DATABASE car_rental;
 USE car_rental;
-
--- ---------------------------------------------------------------------
--- 1. EMPLOYEE
--- ---------------------------------------------------------------------
 CREATE TABLE employee (
     employee_id    INT AUTO_INCREMENT PRIMARY KEY,
     first_name     VARCHAR(50)  NOT NULL,
@@ -15,9 +11,6 @@ CREATE TABLE employee (
     employee_type  ENUM('Manager', 'Floor Level') NOT NULL DEFAULT 'Floor Level'
 );
 
--- ---------------------------------------------------------------------
--- 2. CUSTOMER
--- ---------------------------------------------------------------------
 CREATE TABLE customer (
     customer_id     INT AUTO_INCREMENT PRIMARY KEY,
     first_name      VARCHAR(50)  NOT NULL,
@@ -29,12 +22,8 @@ CREATE TABLE customer (
     license_class   ENUM('G2', 'G', 'D', 'AZ') NOT NULL,  -- Ontario licence classes
     CONSTRAINT chk_customer_age CHECK (age >= 18)
 );
--- Rental history is stored in the RENTAL table below (one row per rental),
--- and can be viewed with the customer_rental_history view.
+-- Rental history is stored in the RENTAL table below (one row per rental)
 
--- ---------------------------------------------------------------------
--- 3. VEHICLE
--- ---------------------------------------------------------------------
 CREATE TABLE vehicle (
     license_plate        VARCHAR(10) PRIMARY KEY,
     vehicle_type         ENUM('SUV', 'Sedan', 'Coupe', 'Truck') NOT NULL,
@@ -46,10 +35,6 @@ CREATE TABLE vehicle (
     CONSTRAINT chk_vehicle_year CHECK (year BETWEEN 1990 AND 2100)
 );
 
--- ---------------------------------------------------------------------
--- 4. VEHICLE_AVAILABILITY  (dates + status category)
---    A vehicle has many date ranges, each with one status.
--- ---------------------------------------------------------------------
 CREATE TABLE vehicle_availability (
     availability_id  INT AUTO_INCREMENT PRIMARY KEY,
     license_plate    VARCHAR(10) NOT NULL,
@@ -62,9 +47,6 @@ CREATE TABLE vehicle_availability (
         ON UPDATE CASCADE ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------------
--- 5. RENTAL  (customer rental history)
--- ---------------------------------------------------------------------
 CREATE TABLE rental (
     rental_id      INT AUTO_INCREMENT PRIMARY KEY,
     customer_id    INT         NOT NULL,
@@ -85,13 +67,12 @@ CREATE TABLE rental (
 
 -- =====================================================================
 -- SAMPLE DATA
--- (SHA2 is used only for demo data. In your app, hash passwords with
---  bcrypt, e.g. password_hash() in PHP or the bcrypt package in Node.)
+-- (SHA2 is used only for demo data. Later hash passwords)
 -- =====================================================================
 INSERT INTO employee (first_name, last_name, email, password_hash, employee_type) VALUES
-('Maria', 'Lopez',  'maria.lopez@rental.com', SHA2('Manager123!', 256), 'Manager'),
-('James', 'Chen',   'james.chen@rental.com',  SHA2('Floor123!', 256),   'Floor Level'),
-('Aisha', 'Khan',   'aisha.khan@rental.com',  SHA2('Floor456!', 256),   'Floor Level');
+('Sienna', 'Brar',  'sienna.brar@rental.com', SHA2('Manager123!', 256), 'Manager'),
+('Parshant', 'Chen',   'parshant.chen@rental.com',  SHA2('Floor123!', 256),   'Floor Level'),
+('Saiel', 'Green',   'saiel.green@rental.com',  SHA2('Floor456!', 256),   'Floor Level');
 
 INSERT INTO customer (first_name, last_name, email, password_hash, age, license_number, license_class) VALUES
 ('Emily', 'Tremblay', 'emily.t@gmail.com',  SHA2('pass1', 256), 24, 'T1234-56789-01234', 'G'),
