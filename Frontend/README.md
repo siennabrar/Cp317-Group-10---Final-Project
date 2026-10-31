@@ -1,41 +1,60 @@
 # DriveEasy — Car Rental Frontend (CP317A Sprint 1)
 
-React + Vite frontend for the Sprint 1 stories, built against the team's `car_rental` MySQL schema.
+Plain **HTML, CSS and JavaScript**. There's no npm, framework or build step.
 
 | Story | What's built | Page |
 |---|---|---|
-| **UI-1** Vehicle Availability | Pick pickup/return dates → see only cars free for the whole trip. Max rental 30 days; past dates and return-before-pickup are rejected. Shows daily rate, trip total and required licence class. | `/` |
-| **UI-2** Filter by Vehicle Type | Type pills (All / Sedan / SUV / Coupe / Truck) + max price per day, cheapest first. | `/` |
-| **REP-2** Vehicle Status Management | Staff table with each car's status today (Available / On Hold / Rented / Maintenance) and a Ready / Not ready toggle (`ready_to_rent`). Check out, check in, release hold, flag maintenance (with note), mark repaired. Recent `vehicle_availability` entries listed. | `/staff` |
+| **UI-1** Vehicle Availability | Pick pickup/return dates → see only cars free for the whole trip. Max rental 30 days; past dates and return-before-pickup are rejected. Shows daily rate, trip total and required licence class. | `index.html` |
+| **UI-2** Filter by Vehicle Type | Type buttons (All / Sedan / SUV / Coupe / Truck) + max price per day, cheapest first. | `index.html` |
+| **REP-2** Vehicle Status Management | Staff table with each car's status today (Available / On Hold / Rented / Maintenance) and a Ready / Not ready toggle (`ready_to_rent`). Check out, check in, release hold, flag maintenance (with note), mark repaired. Recent `vehicle_availability` entries listed. | `staff.html` |
 
 Booking/sign-in (UI-3) is Sprint 2, so **Reserve** is shown but disabled.
 
 ## Run it
 
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm test           # 17 unit tests, one or more per acceptance criterion
-npm run build      # production build in dist/
+Double-click **`index.html`** to open it in your browser. No install needed.
+
+- `staff.html`: staff fleet page (also linked from the top menu)
+- `tests.html`: runs the 17 acceptance tests in the browser
+
+## Files
+
+```
+Frontend/
+  index.html        customer page (UI-1, UI-2)
+  staff.html        staff page (REP-2)
+  tests.html        acceptance tests, open in a browser
+  css/styles.css    all styling
+  js/rules.js       business rules: dates, availability, filters, status changes
+  js/mockData.js    sample rows copied from Database/Database.sql
+  js/api.js         the only file that talks to the backend (+ small shared helpers)
+  js/browse.js      code for index.html
+  js/staff.js       code for staff.html
 ```
 
-Requires Node 18+.
+Script order matters: each page loads `rules.js` → `mockData.js` → `api.js` → its own page script.
 
 ## Mock data vs. real backend
 
-All backend calls live in **`src/api/client.js`**.
+At the top of **`js/api.js`**:
 
-- **No `.env`** → uses an in-browser copy of the sample rows from `car_rental.sql` (`src/api/mockData.js`). Changes are saved in localStorage, so flagging a car on `/staff` removes it from `/` right away. "reset" in the footer restores the sample data.
-- **Real backend** → copy `.env.example` to `.env`, set `VITE_API_URL=http://localhost:3000/api`, restart `npm run dev`. The Express server needs `cors()` enabled for `http://localhost:5173`.
+```js
+var API_URL = '';                            // uses sample data (saved in localStorage)
+var API_URL = 'http://localhost:3000/api';   // uses the Node backend
+```
+
+With sample data, changes on the staff page are saved in the browser, so flagging a car removes it from customer search. Use **reset** in the footer to restore the sample data.
+
+With the real backend, the Express server needs `cors()` enabled.
 
 ## Database additions
 
-Run **`../Database/frontend-additions.sql`** after `car_rental.sql`. It adds two columns:
+Run **`Database/frontend-additions.sql`** after `Database.sql`. It adds:
 
 1. `vehicle.daily_rate`: the schema has no price, but customers need to see one and `rental.total_cost` has to be calculated from something. Sample values are taken from the sample `total_cost` rows (e.g. Corolla $275 / 5 days = $55).
 2. `vehicle_availability.note` (optional): the reason a car was flagged for maintenance.
 
-If the team doesn't want `daily_rate`, the frontend still works and shows "Rate shown at booking".
+Without `daily_rate`, the pages still work and show "Rate shown at booking".
 
 ## API contract (for the Node/Express backend)
 
@@ -101,22 +120,9 @@ Body `{ "ready_to_rent": false }` → `UPDATE vehicle SET ready_to_rent = ? WHER
 SELECT * FROM vehicle_availability ORDER BY availability_id DESC LIMIT 10;
 ```
 
-The same rules are written in plain JavaScript in `src/lib/availability.js`, so the backend can check its results against them.
-
-## Project structure
-```
-../Database/frontend-additions.sql   daily_rate + note columns
-src/
-  api/client.js             backend switch (mock ↔ real), the only file doing fetch
-  api/mockData.js           sample rows from car_rental.sql
-  lib/availability.js       business rules (dates, overlap, filters, status changes)
-  lib/availability.test.js
-  pages/BrowseVehicles.jsx  UI-1 + UI-2
-  pages/StaffVehicles.jsx   REP-2
-  components/               VehicleCard, StatusBadge
-```
+The same rules are written in plain JavaScript in `js/rules.js`, so the backend can check its results against them.
 
 ## Notes for the Sprint 1 report
-- **Testing:** `npm test` runs on the real sample data: date validation, the 30-day max, inclusive overlap, Rented/Maintenance/not-ready cars hidden, Reserved/Active rentals blocking dates, type and price filters, allowed and blocked status changes. Manual test: flag the CR-V on `/staff`, then confirm it's gone from `/`.
+- **Testing:** `tests.html` runs 17 tests on the real sample data: date validation, the 30-day max, inclusive overlap, Rented/Maintenance/not-ready cars hidden, Reserved/Active rentals blocking dates, type and price filters, allowed and blocked status changes. Manual test: flag the CR-V on the staff page, then confirm it's gone from the customer page.
 - **Known data limit:** sample availability rows end 2026-12-31, so searches past that date return nothing until more rows are added.
 - **Deferred:** staff-only access (needs UI-3 sign-in with the `employee` table, Sprint 2) and the Reserve button (UI-3).

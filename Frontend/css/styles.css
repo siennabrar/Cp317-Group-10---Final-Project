@@ -17,6 +17,7 @@
   background: var(--bg);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 h1 { font-size: 1.9rem; }
@@ -28,7 +29,7 @@ h3 { font-size: 1.05rem; }
 
 .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-main.container { flex: 1; padding-top: 28px; padding-bottom: 40px; width: 100%; min-width: 0; }
+main.container, main { flex: 1; padding-top: 28px; padding-bottom: 40px; width: 100%; min-width: 0; }
 
 /* Nav */
 .nav { background: var(--ink); color: #fff; }

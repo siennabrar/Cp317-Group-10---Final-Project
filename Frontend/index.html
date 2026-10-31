@@ -1,12 +1,66 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DriveEasy Car Rentals</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · Find a car</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="nav">
+      <div class="nav__inner">
+        <a href="index.html" class="brand">DriveEasy<span>.</span></a>
+        <div class="nav__links">
+          <a href="index.html" class="active">Browse cars</a>
+          <a href="staff.html">Staff · Fleet</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- UI-1 Vehicle Availability + UI-2 Filter by Vehicle Type -->
+    <main class="container">
+      <header class="page-head">
+        <h1>Find a car</h1>
+        <p class="muted">Pick your dates to see every vehicle free for the whole trip.</p>
+      </header>
+
+      <form id="search-form" class="search panel" aria-label="Search available vehicles">
+        <label>
+          Pickup date
+          <input type="date" id="start" required>
+        </label>
+        <label>
+          Return date
+          <input type="date" id="end" required>
+        </label>
+        <label>
+          Max price / day
+          <input type="number" id="max-price" min="0" step="5" placeholder="Any">
+        </label>
+        <button class="btn btn--primary" type="submit" id="search-btn">Search</button>
+      </form>
+
+      <div class="type-filter" id="type-filter" role="group" aria-label="Filter by vehicle type"></div>
+
+      <div class="alert" id="error" role="alert" hidden></div>
+      <p class="result-count" id="result-count"></p>
+      <div class="empty panel" id="empty" hidden>
+        No vehicles match those dates and filters. Try different dates or another vehicle type.
+      </div>
+
+      <div class="grid" id="results"></div>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Sprint 1 prototype · UI-1, UI-2, REP-2</span>
+      <span id="demo-note">Demo data · <button class="linkbtn" id="reset-demo" type="button">reset</button></span>
+    </footer>
+  </div>
+
+  <script src="js/rules.js"></script>
+  <script src="js/mockData.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/browse.js"></script>
+</body>
 </html>
