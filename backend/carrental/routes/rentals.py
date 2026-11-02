@@ -1,0 +1,71 @@
+from flask import Blueprint, g, jsonify
+
+from .. import db, security, services
+from ..errors import ApiError
+from ..validation import json_body, normalize_plate, parse_date
+
+bp = Blueprint("rentals", __name__, url_prefix="/api/rentals")
+
+
+@bp.post("")
+@security.require("customer")
+def create_rental():
+    """A logged-in customer reserves a car: license_plate, pickup_date, return_date."""
+    data = json_body()
+    plate = normalize_plate(data.get("license_plate"))
+    pickup = parse_date(data.get("pickup_date"), "pickup_date")
+    return_ = parse_date(data.get("return_date"), "return_date")
+    customer = {"customer_id": g.user["id"], "license_class": g.user["row"]["license_class"]}
+    rental_id = services.create_reservation(customer, plate, pickup, return_)
+    return jsonify({"rental": services.get_rental(rental_id)}), 201
+
+
+@bp.get("/mine")
+@security.require("customer")
+def my_rentals():
+    """The logged-in customer's rental history."""
+    rows = db.query_all(services.RENTAL_SELECT + " WHERE r.customer_id = %s "
+                        "ORDER BY r.pickup_date DESC, r.rental_id DESC", (g.user["id"],))
+    return jsonify({"count": len(rows), "rentals": [services.rental_out(r) for r in rows]})
+
+
+def _locked_rental(rental_id):
+    row = db.query_one("SELECT * FROM rental WHERE rental_id = %s FOR UPDATE", (rental_id,))
+    if not row:
+        raise ApiError(404, "Rental not found.")
+    return row
+
+
+@bp.post("/<int:rental_id>/check-out")
+@security.require("staff")
+def check_out(rental_id):
+    """Hand the car over to the customer: Reserved -> Active."""
+    raw = _locked_rental(rental_id)
+    if raw["rental_status"] != "Reserved":
+        raise ApiError(409, f"Only reserved rentals can be checked out (this one is {raw['rental_status']}).")
+    pickup, return_ = services.to_date(raw["pickup_date"]), services.to_date(raw["return_date"])
+    now = services.today()
+    if now < pickup:
+        raise ApiError(409, f"Too early: the pickup date is {pickup.isoformat()}.")
+    if now > return_:
+        raise ApiError(409, "This reservation has expired (the return date has passed).")
+    vehicle = db.query_one("SELECT ready_to_rent FROM vehicle WHERE license_plate = %s FOR UPDATE",
+                           (raw["license_plate"],))
+    if not vehicle["ready_to_rent"]:
+        raise ApiError(409, "The vehicle is not ready to rent (needs cleaning, inspection or fuel).")
+    db.execute("UPDATE rental SET rental_status = 'Active', employee_id = %s WHERE rental_id = %s",
+               (g.user["id"], rental_id))
+    return jsonify({"rental": services.get_rental(rental_id)})
+
+
+@bp.post("/<int:rental_id>/check-in")
+@security.require("staff")
+def check_in(rental_id):
+    """Car comes back: Active -> Completed. It is marked 'not ready' until staff
+    clean/inspect/refuel it and call PATCH /api/vehicles/<plate>/ready."""
+    raw = _locked_rental(rental_id)
+    if raw["rental_status"] != "Active":
+        raise ApiError(409, f"Only active rentals can be checked in (this one is {raw['rental_status']}).")
+    db.execute("UPDATE rental SET rental_status = 'Completed' WHERE rental_id = %s", (rental_id,))
+    db.execute("UPDATE vehicle SET ready_to_rent = 0 WHERE license_plate = %s", (raw["license_plate"],))
+    return jsonify({"rental": services.get_rental(rental_id)})
