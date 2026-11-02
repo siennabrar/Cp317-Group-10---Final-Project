@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · Fleet status</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="nav">
+      <div class="nav__inner">
+        <a href="index.html" class="brand">DriveEasy<span>.</span></a>
+        <div class="nav__links">
+          <a href="index.html">Browse cars</a>
+          <a href="staff.html" class="active">Staff · Fleet</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- REP-2 Vehicle Status Management -->
+    <main class="container">
+      <header class="page-head">
+        <h1>Fleet status</h1>
+        <p class="muted">
+          Check cars in and out, and flag them for maintenance. Only cars that are Available and ready to rent appear in customer search.
+        </p>
+      </header>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <input class="table-search" type="search" id="table-search" placeholder="Search make, model, plate or type">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Plate</th>
+                <th>Type</th>
+                <th>Status today</th>
+                <th>Ready to rent</th>
+                <th aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody id="fleet-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Recent availability entries</h2>
+        <ul class="log" id="log"></ul>
+      </div>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Sprint 1 prototype · UI-1, UI-2, UI-3, REP-2</span>
+      <span id="demo-note">Demo data · <button class="linkbtn" id="reset-demo" type="button">reset</button></span>
+    </footer>
+  </div>
+
+  <!-- Maintenance note pop-up -->
+  <div class="modal-back" id="modal" hidden>
+    <form class="modal panel" id="flag-form">
+      <h2>Flag for maintenance</h2>
+      <p class="muted" id="modal-text"></p>
+      <label>
+        What needs attention?
+        <textarea id="flag-note" rows="3" required placeholder="e.g. Front-left tire low, check engine light on"></textarea>
+      </label>
+      <div class="modal__actions">
+        <button type="button" class="btn" id="modal-cancel">Cancel</button>
+        <button type="submit" class="btn btn--warn">Flag vehicle</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/rules.js"></script>
+  <script src="js/mockData.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>
