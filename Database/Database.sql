@@ -71,7 +71,7 @@ CREATE TABLE rental (
 -- =====================================================================
 INSERT INTO employee (first_name, last_name, email, password_hash, employee_type) VALUES
 ('Sienna', 'Brar',  'sienna.brar@rental.com', SHA2('Manager123!', 256), 'Manager'),
-('Parshant', 'Chen',   'parshant.chen@rental.com',  SHA2('Floor123!', 256),   'Floor Level'),
+('Prashant', 'upad',   'prashant.upad@rental.com',  SHA2('Floor123!', 256),   'Floor Level'),
 ('Saiel', 'Green',   'saiel.green@rental.com',  SHA2('Floor456!', 256),   'Floor Level');
 
 INSERT INTO customer (first_name, last_name, email, password_hash, age, license_number, license_class) VALUES
