@@ -31,7 +31,7 @@ It talks to the **Flask backend** in the `Backend` folder.
 
 1. Browse cars → **Sign in** → **Create an account** (licence number like `A1234-56789-01234`, password with a letter and a number).
 2. Search dates, filter by type, click **Reserve this car**. The car disappears from the results.
-3. To check a car out today: reserve it with a **pickup date of today**, sign out, then sign in as staff on the **Staff** tab (test database only: `Prashant.chen@rental.com` / `Floor123!`).
+3. To check a car out today: reserve it with a **pickup date of today**, sign out, then sign in as staff on the **Staff** tab (test database only: `Prashant.upad@rental.com` / `Floor123!`).
 4. On **Staff · Fleet**: the car shows **On Hold** → **Check out** → **Rented** → **Check in**.
 5. Flag a car for maintenance with a note: it vanishes from customer search until **Mark repaired**.
 

@@ -49,7 +49,7 @@ def _seed(conn):
     conn.executemany(
         "INSERT INTO employee (first_name, last_name, email, password_hash, employee_type) VALUES (?,?,?,?,?)",
         [("Sienna", "Brar", "sienna.brar@rental.com", _sha("Manager123!"), "Manager"),
-         ("Prashant", "Chen", "Prashant.chen@rental.com", _sha("Floor123!"), "Floor Level"),
+         ("Prashant", "upad", "Prashant.upad@rental.com", _sha("Floor123!"), "Floor Level"),
          ("Saiel", "Green", "saiel.green@rental.com", _sha("Floor456!"), "Floor Level")])
     conn.executemany(
         "INSERT INTO customer (first_name, last_name, email, password_hash, age, license_number, license_class) "

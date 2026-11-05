@@ -26,7 +26,7 @@ class ApiTestCase(unittest.TestCase):
         sha = lambda p: hashlib.sha256(p.encode()).hexdigest()
         r = self.conn.raw
         r("INSERT INTO employee VALUES (1,'Sienna','Brar','mgr@rental.com',?, 'Manager')", (sha("Manager123!"),))
-        r("INSERT INTO employee VALUES (2,'Prashant','Chen','floor@rental.com',?, 'Floor Level')", (sha("Floor123!"),))
+        r("INSERT INTO employee VALUES (2,'Prashant','upad','floor@rental.com',?, 'Floor Level')", (sha("Floor123!"),))
         r("INSERT INTO customer VALUES (1,'Emily','Tremblay','emily@x.com',?,24,'T1234-56789-01234','G')", (sha("pass1234"),))
         r("INSERT INTO customer VALUES (2,'Noah','Singh','noah@x.com',?,19,'S9876-54321-09876','G2')", (sha("pass2345"),))
         r("INSERT INTO customer VALUES (3,'Olivia','Martin','olivia@x.com',?,35,'M5555-44444-33333','D')", (sha("pass3456"),))
