@@ -14,7 +14,10 @@ function renderNav() {
 
   var links = link('index.html', 'Browse cars', 'browse');
   if (user && user.kind === 'customer') links += link('my-rentals.html', 'My rentals', 'rentals');
-  if (user && user.kind === 'employee') links += link('staff.html', 'Staff · Fleet', 'staff');
+  if (user && user.kind === 'employee') {
+    links += link('dashboard.html', 'Dashboard', 'dashboard');
+    links += link('staff.html', 'Fleet', 'staff');
+  }
 
   if (user) {
     links += '<span class="nav__user">Hi, ' + esc(user.first_name) +

@@ -129,7 +129,8 @@ var BADGE_CLASS = {
   'Completed': 'badge badge--muted',
   'Cancelled': 'badge badge--danger',
   'Not picked up': 'badge badge--muted',
-  'Overdue': 'badge badge--danger'
+  'Overdue': 'badge badge--danger',
+  'Returned': 'badge badge--muted'
 };
 
 function badge(text) {

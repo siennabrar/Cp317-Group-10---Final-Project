@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · Staff dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="dashboard">
+  <div class="app">
+    <nav class="nav" id="nav"></nav>
+
+    <!-- REP-1 Staff Dashboard (staff only) -->
+    <main class="container">
+      <header class="page-head dash-head">
+        <div>
+          <h1>Daily dashboard</h1>
+          <p class="muted" id="date-line">Pickups, returns and cars on rent for one day.</p>
+        </div>
+        <label class="dash-date">
+          Day
+          <input type="date" id="day">
+        </label>
+      </header>
+
+      <div class="alert" id="error" role="alert" hidden></div>
+      <div class="stats stats--4" id="summary"></div>
+
+      <div class="dash-grid">
+        <section class="panel">
+          <div class="section-head section-head--tight"><h2>Pickups</h2><span class="count" id="count-pickups"></span></div>
+          <div class="dash-list" id="list-pickups"></div>
+        </section>
+        <section class="panel">
+          <div class="section-head section-head--tight"><h2>Returns</h2><span class="count" id="count-returns"></span></div>
+          <div class="dash-list" id="list-returns"></div>
+        </section>
+      </div>
+
+      <section class="panel" id="cancel-panel" hidden>
+        <div class="section-head section-head--tight"><h2>Cancelled</h2><span class="count" id="count-cancelled"></span></div>
+        <div class="dash-list" id="list-cancelled"></div>
+      </section>
+
+      <section class="panel" id="onrent-panel">
+        <div class="section-head section-head--tight"><h2>On rent right now</h2><span class="count" id="count-onrent"></span></div>
+        <div class="dash-list" id="list-onrent"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head section-head--tight"><h2>Upcoming reservations</h2><span class="count" id="count-upcoming"></span></div>
+        <p class="muted small" id="upcoming-range"></p>
+        <div class="dash-list" id="list-upcoming"></div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Group 10 · Sprint 2</span>
+      <span>Connected to the Flask API</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

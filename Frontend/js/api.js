@@ -75,7 +75,7 @@ var Api = {
   myRentals: function () { return apiRequest('GET', '/rentals/mine'); },
   cancelRental: function (id) { return apiRequest('POST', '/rentals/' + id + '/cancel'); },
 
-  // Staff (REP-2)
+  // Staff (REP-1 dashboard, REP-2 fleet)
   vehicleStatus: function () { return apiRequest('GET', '/vehicles/status'); },
   checkOut: function (id) { return apiRequest('POST', '/rentals/' + id + '/check-out'); },
   checkIn: function (id) { return apiRequest('POST', '/rentals/' + id + '/check-in'); },
@@ -86,6 +86,9 @@ var Api = {
   },
   markRepaired: function (plate) {
     return apiRequest('POST', '/vehicles/' + encodeURIComponent(plate) + '/repaired');
+  },
+  dailyReport: function (day) {
+    return apiRequest('GET', '/reports/daily-rentals?date=' + encodeURIComponent(day));
   },
   setReady: function (plate, ready) {
     return apiRequest('PATCH', '/vehicles/' + encodeURIComponent(plate) + '/ready', { ready_to_rent: ready });

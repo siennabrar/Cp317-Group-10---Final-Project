@@ -192,3 +192,19 @@ select { font: inherit; color: var(--ink); background: #fff; border: 1px solid v
   .rcard__side { text-align: left; justify-items: start; }
   .nav__inner { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
+
+/* REP-1 dashboard */
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.dash-date { min-width: 180px; }
+.stats--4 { grid-template-columns: repeat(4, 1fr); }
+.stats--4 .stat { cursor: default; }
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dash-grid .panel { margin-bottom: 18px; }
+.section-head--tight { margin: 0 0 10px; }
+.dash-list { display: grid; }
+.dash-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dash-row:last-child { border-bottom: none; }
+.dash-row__side { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.small { font-size: .88rem; margin: 0; }
+@media (max-width: 900px) { .stats--4 { grid-template-columns: repeat(2, 1fr); } .dash-grid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .dash-row { flex-direction: column; align-items: flex-start; } }
