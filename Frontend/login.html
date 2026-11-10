@@ -6,77 +6,98 @@
   <title>DriveEasy · Sign in</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="login">
   <div class="app">
-    <nav class="nav">
-      <div class="nav__inner">
-        <a href="index.html" class="brand">DriveEasy<span>.</span></a>
-        <div class="nav__links">
-          <a href="index.html">Browse cars</a>
-          <a href="staff.html">Staff · Fleet</a>
-        </div>
-      </div>
-    </nav>
+    <nav class="nav" id="nav"></nav>
 
-    <!-- UI-3 Sign in and book -->
+    <!-- UI-3 Sign in -->
     <main class="container">
-      <header class="page-head">
-        <h1>Sign in</h1>
-        <p class="muted">Customers sign in to reserve a car. Staff sign in to manage the fleet.</p>
-      </header>
+      <div class="auth">
+        <header class="page-head">
+          <h1 id="title">Sign in</h1>
+          <p class="muted" id="subtitle">Sign in to reserve a car and see your rentals.</p>
+        </header>
 
-      <div class="alert" id="error" role="alert" hidden></div>
+        <div class="banner" id="notice" hidden></div>
 
-      <div class="auth-grid">
-        <form class="panel form-grid" id="login-form" aria-label="Sign in">
-          <h2>Sign in</h2>
-          <div class="type-filter" id="account-type" role="group" aria-label="Account type">
-            <button type="button" class="pill pill--on" data-type="customer" aria-pressed="true">Customer</button>
-            <button type="button" class="pill" data-type="employee" aria-pressed="false">Staff</button>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab tab--on" id="tab-login" role="tab" aria-selected="true">Sign in</button>
+          <button type="button" class="tab" id="tab-register" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <!-- Sign in -->
+        <form class="form panel" id="login-form" novalidate>
+          <div class="choice" role="radiogroup" aria-label="Account type">
+            <label><input type="radio" name="account_type" value="customer" checked> Customer</label>
+            <label><input type="radio" name="account_type" value="employee"> Staff</label>
           </div>
-          <label>
+          <label data-field="email">
             Email
-            <input type="email" id="login-email" required autocomplete="username">
+            <input type="email" name="email" autocomplete="email" required>
           </label>
-          <label>
+          <label data-field="password">
             Password
-            <input type="password" id="login-password" required autocomplete="current-password">
+            <input type="password" name="password" autocomplete="current-password" required>
           </label>
-          <button class="btn btn--primary" type="submit" id="login-btn">Sign in</button>
+          <div class="alert" id="login-error" role="alert" hidden></div>
+          <button class="btn btn--primary" type="submit">Sign in</button>
         </form>
 
-        <form class="panel form-grid" id="register-form" aria-label="Create a customer account">
-          <h2>New customer? Create an account</h2>
-          <label>First name <input type="text" id="reg-first" required maxlength="50"></label>
-          <label>Last name <input type="text" id="reg-last" required maxlength="50"></label>
-          <label>Email <input type="email" id="reg-email" required autocomplete="username"></label>
-          <label>Password (8+ characters, with a letter and a number)
-            <input type="password" id="reg-password" required minlength="8" autocomplete="new-password"></label>
-          <label>Age <input type="number" id="reg-age" required min="18" max="120"></label>
-          <label>Licence number (like A1234-56789-01234)
-            <input type="text" id="reg-licence" required placeholder="A1234-56789-01234"></label>
-          <label>Licence class
-            <select id="reg-class" required>
-              <option value="G2">G2</option>
-              <option value="G" selected>G</option>
-              <option value="D">D</option>
-              <option value="AZ">AZ</option>
-            </select>
+        <!-- Create account -->
+        <form class="form panel" id="register-form" novalidate hidden>
+          <div class="form-row">
+            <label data-field="first_name">
+              First name
+              <input name="first_name" maxlength="50" autocomplete="given-name" required>
+            </label>
+            <label data-field="last_name">
+              Last name
+              <input name="last_name" maxlength="50" autocomplete="family-name" required>
+            </label>
+          </div>
+          <label data-field="email">
+            Email
+            <input type="email" name="email" maxlength="100" autocomplete="email" required>
           </label>
-          <button class="btn btn--primary" type="submit" id="register-btn">Create account</button>
+          <label data-field="password">
+            Password <span class="hint">At least 8 characters, with a letter and a number</span>
+            <input type="password" name="password" autocomplete="new-password" required>
+          </label>
+          <div class="form-row">
+            <label data-field="age">
+              Age <span class="hint">18 or older</span>
+              <input type="number" name="age" min="18" max="120" required>
+            </label>
+            <label data-field="license_class">
+              Licence class
+              <select name="license_class" required>
+                <option value="G2">G2</option>
+                <option value="G" selected>G</option>
+                <option value="D">D</option>
+                <option value="AZ">AZ</option>
+              </select>
+            </label>
+          </div>
+          <label data-field="license_number">
+            Licence number <span class="hint">Format: A1234-56789-01234</span>
+            <input name="license_number" maxlength="17" placeholder="A1234-56789-01234" required>
+          </label>
+          <div class="alert" id="register-error" role="alert" hidden></div>
+          <button class="btn btn--primary" type="submit">Create account</button>
         </form>
       </div>
     </main>
 
     <footer class="footer container">
-      <span>CP317A · Sprint 1 prototype · UI-1, UI-2, UI-3, REP-2</span>
-      <span id="demo-note" hidden></span>
+      <span>CP317A · Group 10 · Sprint 2</span>
+      <span>Connected to the Flask API</span>
     </footer>
   </div>
 
-  <script src="js/rules.js"></script>
-  <script src="js/mockData.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
   <script src="js/login.js"></script>
 </body>
 </html>

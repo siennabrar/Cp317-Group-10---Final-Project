@@ -1,71 +1,135 @@
-// Sign-in page: UI-3 (customers sign in or register, staff sign in)
+// Sign in and create account (UI-3)
 
 (function () {
   var params = new URLSearchParams(location.search);
-  // Only allow going back to one of our own pages
-  var next = /^[a-z]+\.html$/.test(params.get('next') || '') ? params.get('next') : null;
+  var next = params.get('next');
+  var wanted = params.get('as'); // 'customer' or 'employee'
 
-  var accountType = params.get('type') === 'staff' ? 'employee' : 'customer';
-
-  var errorBox = document.getElementById('error');
-  var typeButtons = document.getElementById('account-type');
   var loginForm = document.getElementById('login-form');
   var registerForm = document.getElementById('register-form');
-  var loginBtn = document.getElementById('login-btn');
-  var registerBtn = document.getElementById('register-btn');
+  var tabLogin = document.getElementById('tab-login');
+  var tabRegister = document.getElementById('tab-register');
+  var notice = document.getElementById('notice');
 
-  function showError(msg) {
-    errorBox.textContent = msg;
-    errorBox.hidden = false;
+  // Only allow redirects to our own pages
+  function safeNext(kind) {
+    if (next && /^[a-z-]+\.html(\?.*)?$/.test(next)) {
+      if (kind === 'customer' && next.indexOf('staff.html') === 0) return 'index.html';
+      if (kind === 'employee' && next.indexOf('my-rentals.html') === 0) return 'staff.html';
+      return next;
+    }
+    return kind === 'employee' ? 'staff.html' : 'index.html';
   }
 
-  function renderType() {
-    Array.prototype.forEach.call(typeButtons.querySelectorAll('button'), function (b) {
-      var on = b.getAttribute('data-type') === accountType;
-      b.classList.toggle('pill--on', on);
-      b.setAttribute('aria-pressed', on);
-    });
-    registerForm.hidden = accountType !== 'customer'; // only customers can register
+  if (params.get('expired')) {
+    notice.textContent = 'Your session ended. Please sign in again.';
+    notice.hidden = false;
+  } else if (wanted === 'employee') {
+    notice.textContent = 'The fleet page is for staff. Sign in with a staff account.';
+    notice.hidden = false;
+  }
+  if (wanted === 'employee') {
+    loginForm.querySelector('input[value="employee"]').checked = true;
   }
 
-  function finish(user) {
-    location.href = next || (user.kind === 'employee' ? 'staff.html' : 'index.html');
+  function showTab(which) {
+    var login = which === 'login';
+    loginForm.hidden = !login;
+    registerForm.hidden = login;
+    tabLogin.classList.toggle('tab--on', login);
+    tabRegister.classList.toggle('tab--on', !login);
+    tabLogin.setAttribute('aria-selected', login);
+    tabRegister.setAttribute('aria-selected', !login);
+    document.getElementById('title').textContent = login ? 'Sign in' : 'Create an account';
+    document.getElementById('subtitle').textContent = login
+      ? 'Sign in to reserve a car and see your rentals.'
+      : 'Customers must be 18 or older with a valid Ontario licence.';
+  }
+  tabLogin.addEventListener('click', function () { showTab('login'); });
+  tabRegister.addEventListener('click', function () { showTab('register'); });
+  if (params.get('tab') === 'register') showTab('register');
+
+  function clearErrors(form) {
+    form.querySelectorAll('.field-error').forEach(function (el) { el.classList.remove('field-error'); });
+    form.querySelector('.alert').hidden = true;
   }
 
-  typeButtons.addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-type]');
-    if (!b) return;
-    accountType = b.getAttribute('data-type');
-    errorBox.hidden = true;
-    renderType();
-  });
+  function showError(form, err) {
+    var box = form.querySelector('.alert');
+    box.textContent = err.message;
+    box.hidden = false;
+    if (err.field) {
+      var field = form.querySelector('[data-field="' + err.field + '"]');
+      if (field) {
+        field.classList.add('field-error');
+        var input = field.querySelector('input, select');
+        if (input) input.focus();
+      }
+    }
+  }
+
+  function busy(form, on, label) {
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = on;
+    btn.textContent = label;
+  }
+
+  function done(data) {
+    Session.save(data.token, data.user);
+    location.href = safeNext(data.user.kind);
+  }
 
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    errorBox.hidden = true;
-    loginBtn.disabled = true;
-    Api.login(document.getElementById('login-email').value.trim(),
-              document.getElementById('login-password').value, accountType)
-      .then(finish)
-      .catch(function (err) { showError(err.message); loginBtn.disabled = false; });
+    clearErrors(loginForm);
+    var f = loginForm.elements;
+    if (!f.email.value.trim() || !f.password.value) {
+      showError(loginForm, { message: 'Please enter your email and password.', field: !f.email.value.trim() ? 'email' : 'password' });
+      return;
+    }
+    busy(loginForm, true, 'Signing in…');
+    Api.login(f.email.value.trim(), f.password.value, f.account_type.value)
+      .then(done)
+      .catch(function (err) {
+        showError(loginForm, err);
+        busy(loginForm, false, 'Sign in');
+      });
   });
 
   registerForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    errorBox.hidden = true;
-    registerBtn.disabled = true;
-    Api.register({
-      first_name: document.getElementById('reg-first').value.trim(),
-      last_name: document.getElementById('reg-last').value.trim(),
-      email: document.getElementById('reg-email').value.trim(),
-      password: document.getElementById('reg-password').value,
-      age: Number(document.getElementById('reg-age').value),
-      license_number: document.getElementById('reg-licence').value.trim(),
-      license_class: document.getElementById('reg-class').value
-    })
-      .then(finish)
-      .catch(function (err) { showError(err.message); registerBtn.disabled = false; });
-  });
+    clearErrors(registerForm);
+    var f = registerForm.elements;
+    var body = {
+      first_name: f.first_name.value.trim(),
+      last_name: f.last_name.value.trim(),
+      email: f.email.value.trim(),
+      password: f.password.value,
+      age: f.age.value ? Number(f.age.value) : null,
+      license_number: f.license_number.value.trim().toUpperCase(),
+      license_class: f.license_class.value
+    };
 
-  renderType();
+    // Quick checks before calling the server (the server checks again)
+    var missing = ['first_name', 'last_name', 'email', 'password', 'age', 'license_number']
+      .find(function (k) { return body[k] === '' || body[k] == null; });
+    if (missing) { showError(registerForm, { message: 'Please fill in every field.', field: missing }); return; }
+    if (body.password.length < 8 || !/[A-Za-z]/.test(body.password) || !/\d/.test(body.password)) {
+      showError(registerForm, { message: 'Password must be at least 8 characters and contain a letter and a number.', field: 'password' });
+      return;
+    }
+    if (body.age < 18) { showError(registerForm, { message: 'You must be at least 18 years old to register.', field: 'age' }); return; }
+    if (!/^[A-Z]\d{4}-\d{5}-\d{5}$/.test(body.license_number)) {
+      showError(registerForm, { message: 'Licence number must look like A1234-56789-01234.', field: 'license_number' });
+      return;
+    }
+
+    busy(registerForm, true, 'Creating account…');
+    Api.register(body)
+      .then(done)
+      .catch(function (err) {
+        showError(registerForm, err);
+        busy(registerForm, false, 'Create account');
+      });
+  });
 })();

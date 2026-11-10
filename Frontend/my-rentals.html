@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · My rentals</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="rentals">
+  <div class="app">
+    <nav class="nav" id="nav"></nav>
+
+    <!-- UI-4 Rental History (+ UI-5 cancel) -->
+    <main class="container">
+      <header class="page-head">
+        <h1>My rentals</h1>
+        <p class="muted">Your bookings, grouped by when they happen. Only you can see these.</p>
+      </header>
+
+      <div class="alert" id="error" role="alert" hidden></div>
+      <p class="muted" id="loading">Loading your rentals…</p>
+
+      <div id="groups" hidden>
+        <div class="section-head"><h2>Upcoming</h2><span class="count" id="count-upcoming"></span></div>
+        <div class="rentals" id="list-upcoming"></div>
+
+        <div class="section-head"><h2>Current</h2><span class="count" id="count-current"></span></div>
+        <div class="rentals" id="list-current"></div>
+
+        <div class="section-head"><h2>Past</h2><span class="count" id="count-past"></span></div>
+        <div class="rentals" id="list-past"></div>
+      </div>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Group 10 · Sprint 2</span>
+      <span>Connected to the Flask API</span>
+    </footer>
+  </div>
+
+  <!-- Cancel pop-up -->
+  <div class="modal-back" id="modal" hidden>
+    <div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Cancel this booking?</h2>
+      <p class="muted" id="cancel-text"></p>
+      <div class="alert" id="cancel-error" role="alert" hidden></div>
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close>Keep booking</button>
+        <button type="button" class="btn btn--danger" id="cancel-confirm">Cancel booking</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/rentals.js"></script>
+</body>
+</html>

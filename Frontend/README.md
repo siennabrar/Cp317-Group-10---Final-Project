@@ -1,80 +1,98 @@
-# DriveEasy — Car Rental Frontend (CP317A Sprint 1)
+# DriveEasy — Frontend (CP317A Group 10)
 
-Plain **HTML, CSS and JavaScript**. There's no npm, framework or build step.
-It talks to the **Flask backend** in the `Backend` folder.
+Plain **HTML, CSS and JavaScript**, connected to the Flask backend in `../backend`.
 
 | Story | What's built | Page |
 |---|---|---|
-| **UI-1** Vehicle Availability | Pick pickup/return dates → see only cars free for the whole trip. Max rental 30 days; past dates and return-before-pickup are rejected. Shows daily rate, trip total and required licence class. | `index.html` |
-| **UI-2** Filter by Vehicle Type | Type buttons (All / Sedan / SUV / Coupe / Truck) + max price per day. | `index.html` |
-| **UI-3** Sign In and Book | Customers sign in or create an account, then reserve a car. Booked cars disappear from search. | `login.html`, `index.html` |
-| **REP-2** Vehicle Status Management | Staff sign in, then see each car's status today (Available / On Hold / Rented / Maintenance), check out a reservation, check in a rental, flag maintenance (with note), mark repaired, and toggle Ready / Not ready. | `staff.html` |
+| **UI-1** Vehicle Availability | Search by pickup/return date; only cars free for the whole trip are shown, with daily rate and trip total. Max 30 days. | `index.html` |
+| **UI-2** Filter by Vehicle Type | Type buttons + max price per day. | `index.html` |
+| **UI-3** Sign in and Book | Sign in (customer or staff), create a customer account, reserve a car from the search results. Cars the customer's licence class can't drive are blocked. | `login.html`, `index.html` |
+| **UI-4** Rental History | The customer's own rentals grouped as **Upcoming**, **Current** and **Past**. | `my-rentals.html` |
+| **UI-5** Cancel Booking *(pulled forward)* | Cancel an upcoming reservation; the car becomes available again. | `my-rentals.html` |
+| **REP-2** Vehicle Status Management | Staff-only fleet table: check out, check in, flag maintenance (note + return date), mark repaired, ready/not ready. | `staff.html` |
 
-## Run it (2 steps)
+## Run it
 
-1. **Start the backend** (Terminal, inside the `Backend` folder). For the first run:
-   ```
-   pip3 install -r requirements.txt
-   cp .env.example .env
-   echo "DB_MODE=sqlite" >> .env
-   ```
-   Then every time:
-   ```
-   python3 app.py
-   ```
-   Leave that window open. Check http://127.0.0.1:5000/api/health shows `ok`.
-   (For MySQL instead of the test database, see the backend README.)
-2. **Open the frontend**: double-click **`index.html`**.
-   If your browser blocks it, run `python3 -m http.server 8000` inside the `Frontend` folder and open http://localhost:8000.
-
-## Try the whole flow
-
-1. Browse cars → **Sign in** → **Create an account** (licence number like `A1234-56789-01234`, password with a letter and a number).
-2. Search dates, filter by type, click **Reserve this car**. The car disappears from the results.
-3. To check a car out today: reserve it with a **pickup date of today**, sign out, then sign in as staff on the **Staff** tab (test database only: `Prashant.upad@rental.com` / `Floor123!`).
-4. On **Staff · Fleet**: the car shows **On Hold** → **Check out** → **Rented** → **Check in**.
-5. Flag a car for maintenance with a note: it vanishes from customer search until **Mark repaired**.
-
-## Backend or sample data
-
-At the top of **`js/api.js`**:
-
-```js
-var API_URL = 'http://127.0.0.1:5000/api';   // uses the Flask backend
-var API_URL = '';                             // uses sample data saved in the browser
+**1. Start the backend** (from the repo folder):
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
 ```
+No MySQL on your computer? Put `DB_MODE=sqlite` in `backend/.env` first. It creates a test database with the sample data.
 
-Sample-data mode works without the backend (search, filter and staff pages only; sign-in and booking need the backend). `tests.html` always runs on the sample data.
+Check it's running: http://127.0.0.1:5000/api/health
 
-`js/api.js` is the only file that talks to the backend. It translates the pages' simple calls into the Flask endpoints:
+**2. Open the frontend** (in a second terminal):
+```bash
+cd Frontend
+python3 -m http.server 8000
+```
+Then go to http://localhost:8000. Double-clicking `index.html` also works.
 
-| Page action | Backend call |
-|---|---|
-| Search / filter | `GET /api/vehicles/available?start_date&end_date&vehicle_type&max_daily_rate` |
-| Sign in / register | `POST /api/auth/login`, `POST /api/auth/register` |
-| Reserve | `POST /api/rentals` |
-| Staff fleet list | `GET /api/vehicles/status` |
-| Check out / Check in | `POST /api/rentals/{id}/check-out`, `/check-in` |
-| Flag maintenance / Mark repaired | `POST /api/vehicles/{plate}/maintenance`, `/repaired` |
-| Ready toggle | `PATCH /api/vehicles/{plate}/ready` |
+If the backend runs somewhere else, change `API_BASE` in `js/config.js`.
+
+## Demo accounts (sample data)
+
+| Who | Email | Password | Sign in as |
+|---|---|---|---|
+| Customer (G licence) | emily.t@gmail.com | pass1 | Customer |
+| Customer (G2 licence) | noah.s@gmail.com | pass2 | Customer |
+| Staff | parshant.chen@rental.com | Floor123! | Staff |
+| Manager | sienna.brar@rental.com | Manager123! | Staff |
 
 ## Files
 
 ```
-Frontend/
-  index.html        customer page (UI-1, UI-2, UI-3)
-  login.html        sign in / create account (UI-3)
-  staff.html        staff page (REP-2)
-  tests.html        acceptance tests on the sample data, open in a browser
-  css/styles.css    all styling
-  js/rules.js       business rules: dates, availability, filters, status changes
-  js/mockData.js    sample rows (used only when API_URL is empty)
-  js/api.js         the only file that talks to the backend (+ sign-in state, shared helpers)
-  js/browse.js      code for index.html
-  js/login.js       code for login.html
-  js/staff.js       code for staff.html
+index.html        search + reserve (UI-1, UI-2, UI-3)
+login.html        sign in / create account (UI-3)
+my-rentals.html   rental history + cancel (UI-4, UI-5)
+staff.html        fleet status, staff only (REP-2)
+tests.html        frontend tests + live API checks
+css/styles.css
+js/config.js      API_BASE (backend address)
+js/api.js         every call to the backend + the login session
+js/helpers.js     date rules, licence check, rental grouping (tested in tests.html)
+js/nav.js         top menu, sign-out, page access checks
+js/browse.js  js/login.js  js/rentals.js  js/staff.js   one script per page
 ```
 
-## Notes for the Sprint 1 report
-- **Testing:** `tests.html` runs 17 acceptance tests on the sample data (dates, 30-day max, overlap, hidden cars, filters, status changes). The backend has 34 automated API tests (`python3 -m unittest discover -s tests -t .`). Manual end-to-end test: reserve a car on the customer page, search the same dates again, and confirm it is gone.
-- **Known limits:** the staff page has no "recent availability entries" list (the backend has no such endpoint, so the panel is hidden); **Release hold** is not supported by the backend; check-out needs a customer reservation (no walk-ups); rental history and cancelling are Sprint 2 (UI-4, UI-5).
+## How the frontend talks to the backend
+
+- Every request goes through `apiRequest()` in `js/api.js`.
+- After sign-in, the backend's token is saved in the browser and sent as `Authorization: Bearer <token>`.
+- Errors from the backend (`{"error": "...", "field": "..."}`) are shown on the page, and the matching form field is highlighted.
+- If the token expires (401), the user is sent back to sign in.
+- Pages check who is signed in: `my-rentals.html` needs a customer and `staff.html` needs an employee. The backend also checks this on every request.
+
+| Page action | Endpoint |
+|---|---|
+| Search | `GET /api/vehicles/available?start_date&end_date&vehicle_type&max_daily_rate` |
+| Sign in / create account | `POST /api/auth/login`, `POST /api/auth/register` |
+| Reserve | `POST /api/rentals` |
+| My rentals / cancel | `GET /api/rentals/mine`, `POST /api/rentals/{id}/cancel` |
+| Fleet table | `GET /api/vehicles/status` |
+| Check out / check in | `POST /api/rentals/{id}/check-out`, `POST /api/rentals/{id}/check-in` |
+| Flag / repaired / ready | `POST /api/vehicles/{plate}/maintenance`, `POST /api/vehicles/{plate}/repaired`, `PATCH /api/vehicles/{plate}/ready` |
+
+## Testing
+
+- **`tests.html`**: 16 tests of the page logic (date rules, licence check, Upcoming/Current/Past grouping, who can cancel). When the backend is running, it also runs 6 live API checks. Expected: **22 passed, 0 failed**.
+- **Manual test cases** (all passed against the backend in SQLite mode):
+
+| # | Story | Steps | Expected |
+|---|---|---|---|
+| 1 | UI-3 | Search while signed out, click "Sign in to reserve" | Goes to sign-in, then back to the same search |
+| 2 | UI-3 | Sign in with a wrong password | "Invalid email or password." |
+| 3 | UI-3 | Create an account with password "short" | Password rule error, field highlighted |
+| 4 | UI-3 | As Emily (G), look at the F-750 (needs D) | Button says "Needs a D licence (you have G)" |
+| 5 | UI-3 | As Emily, reserve the Corolla | "Booked! Reservation #…", car disappears from search |
+| 6 | UI-4 | Open My rentals | New booking under Upcoming, older ones under Current/Past |
+| 7 | UI-5 | Cancel the upcoming booking | Moves to Past as Cancelled; car is searchable again |
+| 8 | Security | Open `staff.html` as a customer | Sent to staff sign-in |
+| 9 | REP-2 | As staff, check out a booking that starts today | Status On Hold → Rented |
+| 10 | REP-2 | Check it back in | Status Available, marked Not ready |
+| 11 | REP-2 | Flag a car for maintenance | Status Maintenance, note shown, car hidden from search |
+| 12 | REP-2 | Mark it repaired | Back to Available |

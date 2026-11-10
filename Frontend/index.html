@@ -6,23 +6,15 @@
   <title>DriveEasy · Find a car</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="browse">
   <div class="app">
-    <nav class="nav">
-      <div class="nav__inner">
-        <a href="index.html" class="brand">DriveEasy<span>.</span></a>
-        <div class="nav__links">
-          <a href="index.html" class="active">Browse cars</a>
-          <a href="staff.html">Staff · Fleet</a>
-        </div>
-      </div>
-    </nav>
+    <nav class="nav" id="nav"></nav>
 
-    <!-- UI-1 Vehicle Availability + UI-2 Filter by Vehicle Type -->
+    <!-- UI-1 Vehicle Availability, UI-2 Filter by Type, UI-3 Book -->
     <main class="container">
       <header class="page-head">
         <h1>Find a car</h1>
-        <p class="muted">Pick your dates to see every vehicle free for the whole trip.</p>
+        <p class="muted">Pick your dates to see every vehicle free for the whole trip, then reserve it.</p>
       </header>
 
       <form id="search-form" class="search panel" aria-label="Search available vehicles">
@@ -36,7 +28,7 @@
         </label>
         <label>
           Max price / day
-          <input type="number" id="max-price" min="0" step="5" placeholder="Any">
+          <input type="number" id="max-price" min="1" step="5" placeholder="Any">
         </label>
         <button class="btn btn--primary" type="submit" id="search-btn">Search</button>
       </form>
@@ -44,7 +36,6 @@
       <div class="type-filter" id="type-filter" role="group" aria-label="Filter by vehicle type"></div>
 
       <div class="alert" id="error" role="alert" hidden></div>
-      <div class="notice" id="notice" role="status" hidden></div>
       <p class="result-count" id="result-count"></p>
       <div class="empty panel" id="empty" hidden>
         No vehicles match those dates and filters. Try different dates or another vehicle type.
@@ -54,14 +45,28 @@
     </main>
 
     <footer class="footer container">
-      <span>CP317A · Sprint 1 prototype · UI-1, UI-2, UI-3, REP-2</span>
-      <span id="demo-note">Demo data · <button class="linkbtn" id="reset-demo" type="button">reset</button></span>
+      <span>CP317A · Group 10 · Sprint 2</span>
+      <span>Connected to the Flask API</span>
     </footer>
   </div>
 
-  <script src="js/rules.js"></script>
-  <script src="js/mockData.js"></script>
+  <!-- Reserve pop-up (UI-3) -->
+  <div class="modal-back" id="modal" hidden>
+    <div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Confirm your reservation</h2>
+      <dl class="summary" id="modal-summary"></dl>
+      <div class="alert" id="modal-error" role="alert" hidden></div>
+      <div class="success" id="modal-success" hidden></div>
+      <div class="modal__actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
   <script src="js/browse.js"></script>
 </body>
 </html>
