@@ -25,6 +25,9 @@ def daily_rentals():
                            f" WHERE r.pickup_date = %s AND {NOT_CANCELLED} ORDER BY r.rental_id", (iso,))
     returns = db.query_all(services.RENTAL_SELECT +
                            f" WHERE r.return_date = %s AND {NOT_CANCELLED} ORDER BY r.rental_id", (iso,))
+    cancellations = db.query_all(services.RENTAL_SELECT +
+                                 " WHERE r.pickup_date = %s AND r.rental_status = 'Cancelled' "
+                                 "ORDER BY r.rental_id", (iso,))
     on_rent = db.query_all(
         "SELECT r.rental_status, COUNT(*) AS n FROM rental r "
         f"WHERE r.pickup_date <= %s AND r.return_date >= %s AND {NOT_CANCELLED} "
@@ -40,6 +43,7 @@ def daily_rentals():
         "on_rent_by_status": by_status,
         "pickups": [services.rental_out(r) for r in pickups],
         "returns": [services.rental_out(r) for r in returns],
+        "cancellations": [services.rental_out(r) for r in cancellations],
     })
 
 
