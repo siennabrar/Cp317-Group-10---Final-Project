@@ -21,7 +21,7 @@ def register():
         raise ApiError(400, "Licence number must look like A1234-56789-01234.", "license_number")
     licence_class = get_choice(data, "license_class", LICENSE_CLASSES)
 
-    if db.query_one("SELECT 1 AS x FROM customer WHERE email = %s", (email,)):
+    if db.query_one("SELECT 1 AS x FROM customer WHERE LOWER email = %s", (email,)):
         raise ApiError(409, "An account with this email already exists.", "email")
     if db.query_one("SELECT 1 AS x FROM customer WHERE license_number = %s", (licence_number,)):
         raise ApiError(409, "An account with this licence number already exists.", "license_number")
@@ -48,12 +48,12 @@ def login():
     if account_type == "customer":
         row = db.query_one(
             "SELECT customer_id, first_name, last_name, email, password_hash, age, "
-            "license_number, license_class FROM customer WHERE email = %s", (email,))
+            "license_number, license_class FROM customer WHERE LOWER email = %s", (email,))
         id_col, table = "customer_id", "customer"
     else:
         row = db.query_one(
             "SELECT employee_id, first_name, last_name, email, password_hash, employee_type "
-            "FROM employee WHERE email = %s", (email,))
+            "FROM employee WHERE LOWER(email) = %s", (email,))
         id_col, table = "employee_id", "employee"
 
     ok, needs_rehash = security.verify_password(row["password_hash"] if row else None, password)
