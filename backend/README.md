@@ -3,7 +3,7 @@
 Python (Flask) API for the car rental system. Data is stored in MySQL.
 
 ## Run
-1. Build the database: run `database.sql`, then `frontend-additions.sql`.
+1. Build the database in MySQL: run `../Database/Database.sql` (it creates the tables and sample data in one go).
 2. Copy `.env.example` to `.env` and fill in `DB_PASSWORD` and `SECRET_KEY`.
 3. Install and start:
 
