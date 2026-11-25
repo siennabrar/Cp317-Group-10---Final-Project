@@ -20,6 +20,14 @@ No MySQL? Add `DB_MODE=sqlite` to `.env`. A local file database with the same sa
 
 Tests: `python -m unittest discover -s tests -t .`
 
+## Sample logins
+| Who | Email | Password |
+|---|---|---|
+| Manager | sienna.brar@rental.com | Manager123! |
+| Floor staff | prashant.upad@rental.com | Floor123! |
+| Floor staff | saiel.green@rental.com | Floor456! |
+| Customer | emily.t@gmail.com | pass1 |
+
 ## Endpoints
 | Method and path | Who | What it does |
 |---|---|---|
