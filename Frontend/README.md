@@ -41,7 +41,7 @@ If the backend runs somewhere else, change `API_BASE` in `js/config.js`.
 |---|---|---|---|
 | Customer (G licence) | emily.t@gmail.com | pass1 | Customer |
 | Customer (G2 licence) | noah.s@gmail.com | pass2 | Customer |
-| Staff | parshant.chen@rental.com | Floor123! | Staff |
+| Staff | prashant.upad@rental.com | Floor123! | Staff |
 | Manager | sienna.brar@rental.com | Manager123! | Staff |
 
 ## Files
