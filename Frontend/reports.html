@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · Manager reports</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="reports">
+  <div class="app">
+    <nav class="nav" id="nav"></nav>
+
+    <!-- Manager reports: ADM-1 daily report, vehicle utilization, customer preferences -->
+    <main class="container">
+      <header class="page-head">
+        <h1>Manager reports</h1>
+        <p class="muted">Totals and trends only. No individual customer details are shown.</p>
+      </header>
+
+      <div class="tabs tabs--wide" role="tablist" id="report-tabs">
+        <button type="button" class="tab tab--on" role="tab" data-tab="daily" aria-selected="true">Daily rentals</button>
+        <button type="button" class="tab" role="tab" data-tab="utilization" aria-selected="false">Vehicle utilization</button>
+        <button type="button" class="tab" role="tab" data-tab="preferences" aria-selected="false">Customer preferences</button>
+      </div>
+
+      <!-- ADM-1 M-Rental Report -->
+      <section id="tab-daily" class="report">
+        <div class="panel report-controls">
+          <label>
+            Day
+            <input type="date" id="daily-date">
+          </label>
+          <p class="muted small">Pickups, returns and revenue for one day.</p>
+        </div>
+        <div class="alert" id="daily-error" role="alert" hidden></div>
+        <div class="stats stats--5" id="daily-stats"></div>
+        <div class="panel">
+          <h2>Bookings active on this day</h2>
+          <div class="bars" id="daily-status"></div>
+        </div>
+      </section>
+
+      <!-- M-Vehicle Utilization -->
+      <section id="tab-utilization" class="report" hidden>
+        <form class="panel report-controls" id="util-form">
+          <label>
+            From
+            <input type="date" id="util-start" required>
+          </label>
+          <label>
+            To
+            <input type="date" id="util-end" required>
+          </label>
+          <button class="btn btn--primary" type="submit">Update</button>
+        </form>
+        <div class="alert" id="util-error" role="alert" hidden></div>
+        <div class="stats stats--3" id="util-stats"></div>
+        <div class="panel">
+          <h2>Utilization by vehicle type</h2>
+          <p class="muted small" id="util-note"></p>
+          <div class="bars" id="util-bars"></div>
+          <div class="table-wrap">
+            <table class="table--keep">
+              <thead>
+                <tr>
+                  <th>Vehicle type</th>
+                  <th class="num">Fleet</th>
+                  <th class="num">Rentals</th>
+                  <th class="num">Days rented</th>
+                  <th class="num">Days available</th>
+                  <th class="num">Utilization</th>
+                  <th class="num">Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="util-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- M-Customer Preferences -->
+      <section id="tab-preferences" class="report" hidden>
+        <div class="alert" id="pref-error" role="alert" hidden></div>
+        <div class="stats stats--3" id="pref-stats"></div>
+        <div class="dash-grid">
+          <div class="panel">
+            <h2>Rentals by vehicle type</h2>
+            <p class="muted small">All rentals except cancelled ones.</p>
+            <div class="bars" id="pref-types"></div>
+          </div>
+          <div class="panel">
+            <h2>What repeat customers prefer</h2>
+            <p class="muted small">Customers with 2+ rentals, grouped by their most-rented vehicle type.</p>
+            <div class="bars" id="pref-repeat"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Most rented models</h2>
+          <div class="table-wrap">
+            <table class="table--keep">
+              <thead><tr><th>#</th><th>Model</th><th class="num">Rentals</th></tr></thead>
+              <tbody id="pref-models"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Group 10</span>
+      <span>Connected to the Flask API</span>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/reports.js"></script>
+</body>
+</html>

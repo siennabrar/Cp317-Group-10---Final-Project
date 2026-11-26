@@ -17,11 +17,12 @@ function renderNav() {
   if (user && user.kind === 'employee') {
     links += link('dashboard.html', 'Dashboard', 'dashboard');
     links += link('staff.html', 'Fleet', 'staff');
+    if (user.employee_type === 'Manager') links += link('reports.html', 'Reports', 'reports');
   }
 
   if (user) {
     links += '<span class="nav__user">Hi, ' + esc(user.first_name) +
-      (user.kind === 'employee' ? ' (staff)' : '') + '</span>' +
+      (user.kind === 'employee' ? (user.employee_type === 'Manager' ? ' (manager)' : ' (staff)') : '') + '</span>' +
       '<button type="button" class="linkbtn" id="sign-out">Sign out</button>';
   } else {
     links += link('login.html', 'Sign in', 'login', 'nav__cta');
@@ -47,6 +48,16 @@ function requireLogin(kind) {
   if (user && user.kind === kind) return true;
   var here = location.pathname.split('/').pop() || 'index.html';
   location.replace('login.html?as=' + kind + '&next=' + encodeURIComponent(here));
+  return false;
+}
+
+// Manager-only pages. Floor staff are sent to the dashboard, everyone else to sign in.
+function requireManager() {
+  var user = Session.user();
+  if (user && user.kind === 'employee' && user.employee_type === 'Manager') return true;
+  if (user && user.kind === 'employee') { location.replace('dashboard.html?manager_only=1'); return false; }
+  var here = location.pathname.split('/').pop() || 'index.html';
+  location.replace('login.html?as=employee&next=' + encodeURIComponent(here));
   return false;
 }
 

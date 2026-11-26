@@ -208,3 +208,35 @@ select { font: inherit; color: var(--ink); background: #fff; border: 1px solid v
 .small { font-size: .88rem; margin: 0; }
 @media (max-width: 900px) { .stats--4 { grid-template-columns: repeat(2, 1fr); } .dash-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .dash-row { flex-direction: column; align-items: flex-start; } }
+
+/* Manager reports */
+.tabs--wide { max-width: 640px; }
+.report-controls { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.report-controls label { min-width: 170px; }
+.report-controls .small { flex: 1; min-width: 200px; padding-bottom: 10px; }
+.stats--5 { grid-template-columns: repeat(5, 1fr); }
+.stats--3 { grid-template-columns: repeat(3, 1fr); }
+.stats--5 .stat, .stats--3 .stat { cursor: default; }
+.bars { display: grid; gap: 10px; margin: 12px 0 18px; }
+.bar { display: grid; grid-template-columns: 110px 1fr 120px; gap: 12px; align-items: center; font-size: .92rem; }
+.bar__label { font-weight: 600; }
+.bar__track { height: 14px; background: #ecebe7; border-radius: 999px; overflow: hidden; }
+.bar__fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; min-width: 2px; }
+.bar__value { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.row--top td { background: var(--accent-soft); }
+@media (max-width: 900px) { .stats--5 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) {
+  .stats--5, .stats--3 { grid-template-columns: repeat(2, 1fr); }
+  .bar { grid-template-columns: 80px 1fr 90px; }
+  th.num, td.num { text-align: left; }
+}
+@media (max-width: 720px) {
+  /* Report tables stay as tables on phones and scroll sideways */
+  table.table--keep { display: table; width: 100%; min-width: 520px; }
+  .table--keep thead { display: table-header-group; }
+  .table--keep tbody { display: table-row-group; }
+  .table--keep tr { display: table-row; padding: 0; }
+  .table--keep th, .table--keep td { display: table-cell; width: auto; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  .table--keep th.num, .table--keep td.num { text-align: right; }
+}

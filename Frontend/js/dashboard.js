@@ -13,6 +13,7 @@
   var onRentPanel = document.getElementById('onrent-panel');
 
   var params = new URLSearchParams(location.search);
+  if (params.get('manager_only')) toast('Reports are for manager accounts only.');
   dayInput.value = params.get('date') || Helpers.today();
 
   function setList(key, items, render, emptyText) {

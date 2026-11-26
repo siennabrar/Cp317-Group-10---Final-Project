@@ -82,6 +82,25 @@ var Helpers = (function () {
     return rental.rental_status;
   }
 
+  // Manager reports: the vehicle type(s) with the most rentals, e.g. ['SUV'] or
+  // ['SUV', 'Truck'] for a tie. Empty when nothing was rented.
+  function mostUsedTypes(rows) {
+    var max = Math.max.apply(null, [0].concat(rows.map(function (r) { return r.rentals; })));
+    if (!max) return [];
+    return rows.filter(function (r) { return r.rentals === max; }).map(function (r) { return r.vehicle_type; });
+  }
+
+  // Manager reports: turn the per-customer list into totals only (no names).
+  // Repeat customer = 2 or more rentals. Returns { count, byType: [{vehicle_type, customers}] }
+  function repeatCustomerSummary(favourites) {
+    var counts = {};
+    var repeat = favourites.filter(function (c) { return c.total_rentals >= 2; });
+    repeat.forEach(function (c) { counts[c.favourite_vehicle_type] = (counts[c.favourite_vehicle_type] || 0) + 1; });
+    var byType = Object.keys(counts).map(function (t) { return { vehicle_type: t, customers: counts[t] }; })
+      .sort(function (a, b) { return b.customers - a.customers || (a.vehicle_type < b.vehicle_type ? -1 : 1); });
+    return { count: repeat.length, byType: byType };
+  }
+
   function money(n) {
     if (n == null) return '—';
     return '$' + Number(n).toFixed(2).replace(/\.00$/, '');
@@ -106,6 +125,8 @@ var Helpers = (function () {
     groupRentals: groupRentals,
     canCancel: canCancel,
     rentalLabel: rentalLabel,
+    mostUsedTypes: mostUsedTypes,
+    repeatCustomerSummary: repeatCustomerSummary,
     money: money,
     prettyDate: prettyDate
   };

@@ -14,7 +14,7 @@
   // Only allow redirects to our own pages
   function safeNext(kind) {
     if (next && /^[a-z-]+\.html(\?.*)?$/.test(next)) {
-      if (kind === 'customer' && (next.indexOf('staff.html') === 0 || next.indexOf('dashboard.html') === 0)) return 'index.html';
+      if (kind === 'customer' && (next.indexOf('staff.html') === 0 || next.indexOf('dashboard.html') === 0 || next.indexOf('reports.html') === 0)) return 'index.html';
       if (kind === 'employee' && next.indexOf('my-rentals.html') === 0) return 'staff.html';
       return next;
     }

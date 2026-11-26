@@ -14,6 +14,7 @@ var Session = (function () {
     token: function () { var s = read(); return s ? s.token : null; },
     isCustomer: function () { var u = this.user(); return !!u && u.kind === 'customer'; },
     isStaff: function () { var u = this.user(); return !!u && u.kind === 'employee'; },
+    isManager: function () { var u = this.user(); return !!u && u.kind === 'employee' && u.employee_type === 'Manager'; },
     save: function (token, user) {
       try { localStorage.setItem(KEY, JSON.stringify({ token: token, user: user })); } catch (e) { /* ignore */ }
     },
@@ -87,6 +88,12 @@ var Api = {
   markRepaired: function (plate) {
     return apiRequest('POST', '/vehicles/' + encodeURIComponent(plate) + '/repaired');
   },
+  // Manager reports
+  vehicleUtilization: function (start, end) {
+    var q = new URLSearchParams({ start_date: start, end_date: end });
+    return apiRequest('GET', '/reports/vehicle-utilization?' + q.toString());
+  },
+  customerPreferences: function () { return apiRequest('GET', '/reports/customer-preferences'); },
   dailyReport: function (day) {
     return apiRequest('GET', '/reports/daily-rentals?date=' + encodeURIComponent(day));
   },

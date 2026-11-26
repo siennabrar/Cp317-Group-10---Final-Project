@@ -104,6 +104,26 @@
       eq(H.canCancel(sample[1], T), false); eq(H.canCancel(sample[0], T), false); eq(H.canCancel(sample[5], T), false);
     });
 
+    group('Manager reports · Totals only, no customer details');
+    var favs = [
+      { customer_id: 1, customer_name: 'A', total_rentals: 3, favourite_vehicle_type: 'SUV' },
+      { customer_id: 2, customer_name: 'B', total_rentals: 2, favourite_vehicle_type: 'Sedan' },
+      { customer_id: 3, customer_name: 'C', total_rentals: 4, favourite_vehicle_type: 'SUV' },
+      { customer_id: 4, customer_name: 'D', total_rentals: 1, favourite_vehicle_type: 'Truck' }
+    ];
+    test('repeat customers = 2 or more rentals', function () { eq(H.repeatCustomerSummary(favs).count, 3); });
+    test('repeat customers grouped by favourite type, most first', function () {
+      eq(H.repeatCustomerSummary(favs).byType, [{ vehicle_type: 'SUV', customers: 2 }, { vehicle_type: 'Sedan', customers: 1 }]);
+    });
+    test('summary contains no customer names', function () {
+      ok(JSON.stringify(H.repeatCustomerSummary(favs)).indexOf('customer_name') === -1, 'names leaked');
+    });
+    test('most-rented vehicle type, ties included, none when nothing was rented', function () {
+      eq(H.mostUsedTypes([{ vehicle_type: 'SUV', rentals: 2 }, { vehicle_type: 'Truck', rentals: 5 }]), ['Truck']);
+      eq(H.mostUsedTypes([{ vehicle_type: 'SUV', rentals: 1 }, { vehicle_type: 'Truck', rentals: 1 }]), ['SUV', 'Truck']);
+      eq(H.mostUsedTypes([{ vehicle_type: 'SUV', rentals: 0 }]), []);
+    });
+
     /* ---------------- Part 2: live API (backend must be running) ---------------- */
 
     function live(name, promise) {
@@ -139,6 +159,20 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ license_plate: 'ABCD123', pickup_date: start, return_date: end })
           }).then(function (r) { ok(r.status === 401, 'status ' + r.status); }));
+        })
+        .then(function () {
+          // Floor staff must be refused, the manager allowed
+          function utilWith(email, password) {
+            return Api.login(email, password, 'employee').then(function (d) {
+              return fetch(API_BASE + '/reports/vehicle-utilization', { headers: { Authorization: 'Bearer ' + d.token } });
+            });
+          }
+          return live('floor staff cannot open manager reports', utilWith('prashant.upad@rental.com', 'Floor123!')
+            .then(function (r) { ok(r.status === 403, 'status ' + r.status); }))
+            .then(function () {
+              return live('manager can open manager reports', utilWith('sienna.brar@rental.com', 'Manager123!')
+                .then(function (r) { ok(r.status === 200, 'status ' + r.status); }));
+            });
         });
     }).catch(function () {
       out.insertAdjacentHTML('beforeend', '<p class="muted">Skipped: the backend is not running at ' + esc(API_BASE) +

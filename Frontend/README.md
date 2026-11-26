@@ -9,7 +9,10 @@ Plain **HTML, CSS and JavaScript**, connected to the Flask backend in `../backen
 | **UI-3** Sign in and Book | Sign in (customer or staff), create a customer account, reserve a car from the search results. Cars the customer's licence class can't drive are blocked. | `login.html`, `index.html` |
 | **UI-4** Rental History | The customer's own rentals grouped as **Upcoming**, **Current** and **Past**. | `my-rentals.html` |
 | **UI-5** Cancel Booking *(pulled forward)* | Cancel an upcoming reservation; the car becomes available again. | `my-rentals.html` |
-| **REP-1** Staff Dashboard | Staff-only daily view: summary tiles, pickups (with Check out), returns (with Check in), cars on rent right now, upcoming reservations for the next 7 days, and cancelled bookings*. Pick any day with the date box. | `dashboard.html` |
+| **REP-1** Staff Dashboard | Staff-only daily view: summary tiles, pickups (with Check out), returns (with Check in), cars on rent right now, upcoming reservations for the next 7 days, and cancelled bookings. Pick any day with the date box. | `dashboard.html` |
+| **ADM-1** M-Rental Report | Manager-only: pick a day and see its totals (pickups, returns, cars on rent, cancellations, revenue). No customer names. | `reports.html` → Daily rentals |
+| **M-Vehicle Utilization** | Manager-only: pick a date range; utilization %, rentals, days rented and revenue per vehicle type, most-rented type highlighted. | `reports.html` → Vehicle utilization |
+| **M-Customer Preferences** | Manager-only: rentals by vehicle type, most rented models, and which types repeat customers (2+ rentals) prefer. Totals only, no individual customers shown. | `reports.html` → Customer preferences |
 | **REP-2** Vehicle Status Management | Staff-only fleet table: check out, check in, flag maintenance (note + return date), mark repaired, ready/not ready. | `staff.html` |
 
 ## Run it
@@ -42,7 +45,7 @@ If the backend runs somewhere else, change `API_BASE` in `js/config.js`.
 | Customer (G licence) | emily.t@gmail.com | pass1 | Customer |
 | Customer (G2 licence) | noah.s@gmail.com | pass2 | Customer |
 | Staff | prashant.upad@rental.com | Floor123! | Staff |
-| Manager | sienna.brar@rental.com | Manager123! | Staff |
+| Manager (sees **Reports**) | sienna.brar@rental.com | Manager123! | Staff |
 
 ## Files
 
@@ -51,6 +54,7 @@ index.html        search + reserve (UI-1, UI-2, UI-3)
 login.html        sign in / create account (UI-3)
 my-rentals.html   rental history + cancel (UI-4, UI-5)
 dashboard.html    daily dashboard, staff only (REP-1)
+reports.html      manager reports, manager only (ADM-1, utilization, preferences)
 staff.html        fleet status, staff only (REP-2)
 tests.html        frontend tests + live API checks
 css/styles.css
@@ -58,7 +62,7 @@ js/config.js      API_BASE (backend address)
 js/api.js         every call to the backend + the login session
 js/helpers.js     date rules, licence check, rental grouping (tested in tests.html)
 js/nav.js         top menu, sign-out, page access checks
-js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js   one script per page
+js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js  js/reports.js   one script per page
 ```
 
 ## How the frontend talks to the backend
@@ -77,12 +81,15 @@ js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js   one scr
 | My rentals / cancel | `GET /api/rentals/mine`, `POST /api/rentals/{id}/cancel` |
 | Fleet table | `GET /api/vehicles/status` |
 | Daily dashboard | `GET /api/reports/daily-rentals?date=` (selected day + next 7 days), `GET /api/vehicles/status` |
+| Manager: daily rentals | `GET /api/reports/daily-rentals?date=` (only the totals are shown) |
+| Manager: vehicle utilization | `GET /api/reports/vehicle-utilization?start_date&end_date` |
+| Manager: customer preferences | `GET /api/reports/customer-preferences` |
 | Check out / check in | `POST /api/rentals/{id}/check-out`, `POST /api/rentals/{id}/check-in` |
 | Flag / repaired / ready | `POST /api/vehicles/{plate}/maintenance`, `POST /api/vehicles/{plate}/repaired`, `PATCH /api/vehicles/{plate}/ready` |
 
 ## Testing
 
-- **`tests.html`**: 16 tests of the page logic (date rules, licence check, Upcoming/Current/Past grouping, who can cancel). When the backend is running, it also runs 6 live API checks. Expected: **22 passed, 0 failed**.
+- **`tests.html`**: 20 tests of the page logic (date rules, licence check, Upcoming/Current/Past grouping, who can cancel, report totals with no customer names). When the backend is running, it also runs 8 live API checks, including floor staff being refused the manager reports. Expected: **28 passed, 0 failed**.
 - **Manual test cases** (all passed against the backend in SQLite mode):
 
 | # | Story | Steps | Expected |
@@ -103,15 +110,8 @@ js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js   one scr
 | 14 | REP-1 | Click Check out on today's pickup, then Check in on today's return | Pickup shows On rent; return shows Returned |
 | 15 | REP-1 | Change the day to 3 days ahead | That day's pickups shown; "On rent right now" hidden |
 | 16 | REP-1 | Open `dashboard.html` as a customer | Sent to staff sign-in |
-
-## *Backend note (cancelled bookings on the dashboard)
-
-REP-1 asks for cancelled reservations on the dashboard. The backend's daily report leaves cancelled bookings out, so the **Cancelled** section stays hidden until the report includes them. Adding this to `daily_rentals()` in `backend/carrental/routes/reports.py` turns it on (the backend's 38 tests still pass):
-
-```python
-    cancellations = db.query_all(services.RENTAL_SELECT +
-                                 " WHERE r.pickup_date = %s AND r.rental_status = 'Cancelled' "
-                                 "ORDER BY r.rental_id", (iso,))
-    # ...and in the returned JSON:
-        "cancellations": [services.rental_out(r) for r in cancellations],
-```
+| 17 | Manager | Sign in as the manager | Menu shows **Reports**; menu says "(manager)" |
+| 18 | ADM-1 | Reports → Daily rentals, pick a day | That day's totals; no customer names |
+| 19 | Utilization | Reports → Vehicle utilization, change the dates, Update | Table and bars refresh; most-rented type highlighted; "To" before "From" shows an error |
+| 20 | Preferences | Reports → Customer preferences | Rentals by type, top models, repeat-customer preferences; no names |
+| 21 | Security | Open `reports.html` as floor staff, then as a customer | Staff: back to dashboard with "Reports are for manager accounts only"; customer: sent to staff sign-in |
