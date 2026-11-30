@@ -101,12 +101,15 @@ def get_rental(rental_id):
     return rental_out(row) if row else None
 
 
-def rental_conflicts(plate, start, end):
-    return db.query_all(
-        "SELECT rental_id FROM rental WHERE license_plate = %s "
-        "AND rental_status IN ('Reserved', 'Active') "
-        "AND pickup_date <= %s AND return_date >= %s",
-        (plate, end.isoformat(), start.isoformat()))
+def rental_conflicts(plate, start, end, exclude_rental_id=None):
+    sql = ("SELECT rental_id FROM rental WHERE license_plate = %s "
+           "AND rental_status IN ('Reserved', 'Active') "
+           "AND pickup_date <= %s AND return_date >= %s")
+    params = [plate, end.isoformat(), start.isoformat()]
+    if exclude_rental_id is not None:
+        sql += " AND rental_id <> %s"
+        params.append(exclude_rental_id)
+    return db.query_all(sql, params)
 
 
 def block_conflicts(plate, start, end):
@@ -200,3 +203,33 @@ def vehicle_status_today():
         entry["maintenance_note"] = maintenance["note"] if maintenance else None
         result.append(entry)
     return result
+
+
+def modify_reservation(raw, plate, pickup, return_, staff_id):
+    """Staff change the dates and/or car of a Reserved booking. Same rules as a new booking."""
+    if raw["rental_status"] != "Reserved":
+        raise ApiError(409, f"Only reserved rentals can be changed (this one is {raw['rental_status']}).")
+    if (plate == raw["license_plate"] and pickup == to_date(raw["pickup_date"])
+            and return_ == to_date(raw["return_date"])):
+        raise ApiError(400, "Nothing to change: the booking already has these details.")
+    validate_rental_window(pickup, return_)
+
+    vehicle = db.query_one("SELECT * FROM vehicle WHERE license_plate = %s FOR UPDATE", (plate,))
+    if not vehicle:
+        raise ApiError(404, "Vehicle not found.", "license_plate")
+    if pickup <= today() and not vehicle["ready_to_rent"]:
+        raise ApiError(409, "This vehicle is not ready to rent right now.", "license_plate")
+    customer = db.query_one("SELECT license_class FROM customer WHERE customer_id = %s",
+                            (raw["customer_id"],))
+    if not can_drive(customer["license_class"], vehicle["license_requirement"]):
+        raise ApiError(409, f"The customer's licence class ({customer['license_class']}) does not permit "
+                            f"this vehicle (requires {vehicle['license_requirement']}).", "license_plate")
+    if (rental_conflicts(plate, pickup, return_, exclude_rental_id=raw["rental_id"])
+            or block_conflicts(plate, pickup, return_)):
+        raise ApiError(409, "This vehicle is not available for the selected dates.")
+
+    cost = compute_cost(vehicle["daily_rate"], pickup, return_)
+    db.execute(
+        "UPDATE rental SET license_plate = %s, pickup_date = %s, return_date = %s, "
+        "total_cost = %s, employee_id = %s WHERE rental_id = %s",
+        (plate, pickup.isoformat(), return_.isoformat(), cost, staff_id, raw["rental_id"]))
