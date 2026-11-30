@@ -36,7 +36,8 @@ Tests: `python -m unittest discover -s tests -t .`
 | GET /api/auth/me | logged in | Current user |
 | GET /api/vehicles/available | public | Search by `start_date`, `end_date`, `vehicle_type`, `max_daily_rate` |
 | POST /api/rentals | customer | Reserve a car |
-| GET /api/rentals/mine | customer | Rental history |
+| GET /api/rentals | staff | Find bookings (`?status=Reserved&q=` name, email or plate) |
+| PATCH /api/rentals/{id} | staff | Change a reserved booking's dates or car |
 | POST /api/rentals/{id}/cancel | customer, staff | Cancel a reserved booking |
 | GET /api/vehicles/status | staff | Status of every car today |
 | POST /api/rentals/{id}/check-out | staff | Hand the car to the customer |
@@ -46,4 +47,5 @@ Tests: `python -m unittest discover -s tests -t .`
 | PATCH /api/vehicles/{plate}/ready | staff | Mark ready or not ready |
 | GET /api/reports/daily-rentals | staff | Daily rentals (`?date=`) |
 | GET /api/reports/vehicle-utilization | manager | Utilization by vehicle type |
-| GET /api/reports/customer-preferences | manager | Customer preferences |
+| GET /api/reports/customer-preferences | manager | Customer preferences (totals only, no names) |
+| GET /api/reports/busiest-periods | manager | Bookings per month and the busiest month (`?year=`) |
