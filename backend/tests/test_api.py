@@ -26,7 +26,7 @@ class ApiTestCase(unittest.TestCase):
         sha = lambda p: hashlib.sha256(p.encode()).hexdigest()
         r = self.conn.raw
         r("INSERT INTO employee VALUES (1,'Sienna','Brar','mgr@rental.com',?, 'Manager')", (sha("Manager123!"),))
-        r("INSERT INTO employee VALUES (2,'Parshant','Chen','floor@rental.com',?, 'Floor Level')", (sha("Floor123!"),))
+        r("INSERT INTO employee VALUES (2,'Prashant','upad','floor@rental.com',?, 'Floor Level')", (sha("Floor123!"),))
         r("INSERT INTO customer VALUES (1,'Emily','Tremblay','emily@x.com',?,24,'T1234-56789-01234','G')", (sha("pass1234"),))
         r("INSERT INTO customer VALUES (2,'Noah','Singh','noah@x.com',?,19,'S9876-54321-09876','G2')", (sha("pass2345"),))
         r("INSERT INTO customer VALUES (3,'Olivia','Martin','olivia@x.com',?,35,'M5555-44444-33333','D')", (sha("pass3456"),))
@@ -98,6 +98,11 @@ class AuthTests(ApiTestCase):
         res = self.c.post("/api/auth/login", json={"email": "emily@x.com", "password": "pass1234",
                                                    "account_type": "employee"})
         self.assertEqual(res.status_code, 401)
+
+    def test_login_email_ignores_case(self):
+        self.conn.raw("UPDATE employee SET email='Floor.Staff@rental.com' WHERE employee_id=2"); self.conn.commit()
+        self.login("floor.staff@rental.com", "Floor123!", "employee")
+        self.login("FLOOR.STAFF@rental.com", "Floor123!", "employee")
 
     def test_legacy_hash_upgraded(self):
         self.emily()
@@ -375,7 +380,7 @@ class ReportTests(ApiTestCase):
         self.assertEqual(self.c.get("/api/reports/daily-rentals", headers=self.floor()).status_code, 200)
         self.assertEqual(self.c.get("/api/reports/daily-rentals", headers=self.emily()).status_code, 403)
         self.assertEqual(self.c.get("/api/reports/daily-rentals").status_code, 401)
-        for path in ("vehicle-utilization", "customer-preferences"):
+        for path in ("vehicle-utilization", "customer-preferences", "busiest-periods"):
             self.assertEqual(self.c.get(f"/api/reports/{path}", headers=self.floor()).status_code, 403)
             self.assertEqual(self.c.get(f"/api/reports/{path}", headers=self.emily()).status_code, 403)
             self.assertEqual(self.c.get(f"/api/reports/{path}").status_code, 401)
@@ -389,6 +394,13 @@ class ReportTests(ApiTestCase):
         res = self.c.get(f"/api/reports/daily-rentals?date={d(1)}", headers=self.manager()).get_json()
         self.assertEqual(res["summary"]["returns_due"], 1)
         self.assertEqual(self.c.get("/api/reports/daily-rentals?date=bad", headers=self.manager()).status_code, 400)
+
+    def test_daily_lists_cancellations(self):
+        res = self.c.get(f"/api/reports/daily-rentals?date={d(-3)}", headers=self.floor()).get_json()
+        self.assertEqual(res["summary"]["pickups"], 0)
+        self.assertEqual([r["rental_status"] for r in res["cancellations"]], ["Cancelled"])
+        res = self.c.get("/api/reports/daily-rentals", headers=self.floor()).get_json()
+        self.assertEqual(res["cancellations"], [])
 
     def test_utilization(self):
         res = self.c.get(f"/api/reports/vehicle-utilization?start_date={d(-9)}&end_date={d(0)}",
@@ -405,12 +417,130 @@ class ReportTests(ApiTestCase):
                                     headers=self.manager()).status_code, 400)
 
     def test_preferences(self):
-        res = self.c.get("/api/reports/customer-preferences", headers=self.manager()).get_json()
-        self.assertEqual(res["total_rentals_counted"], 3)
-        self.assertEqual(res["by_vehicle_type"][0], {"vehicle_type": "Sedan", "rentals": 2, "share_pct": 66.7})
-        fav = {c["customer_id"]: c for c in res["customer_favourites"]}
-        self.assertEqual(fav[1]["favourite_vehicle_type"], "Sedan")
-        self.assertNotIn(3, fav)
+        res = self.c.get("/api/reports/customer-preferences", headers=self.manager())
+        body = res.get_json()
+        self.assertEqual(body["total_rentals_counted"], 3)
+        self.assertEqual(body["by_vehicle_type"][0], {"vehicle_type": "Sedan", "rentals": 2, "share_pct": 66.7})
+        rep = body["repeat_customers"]
+        self.assertEqual((rep["count"], rep["rentals"], rep["favourite_vehicle_type"]), (1, 2, "Sedan"))
+        favs = body["customer_favourites"]
+        self.assertEqual([(c["total_rentals"], c["favourite_vehicle_type"]) for c in favs], [(2, "Sedan"), (1, "SUV")])
+        # ADM-3: no individual customers in the report
+        text = res.get_data(as_text=True)
+        for name in ("Emily", "Noah", "Olivia", "customer_id", "customer_name"):
+            self.assertNotIn(name, text)
+
+
+class BusiestPeriodTests(ApiTestCase):
+    def add(self, pickup, ret, cost, status="Completed"):
+        self.conn.raw("INSERT INTO rental (customer_id,license_plate,employee_id,pickup_date,return_date,"
+                      "total_cost,rental_status) VALUES (1,'ABCD123',2,?,?,?,?)", (pickup, ret, cost, status))
+        self.conn.commit()
+
+    def get(self, query="", headers=None):
+        return self.c.get("/api/reports/busiest-periods" + query, headers=headers or self.manager())
+
+    def test_busiest_month(self):
+        self.add("2025-03-02", "2025-03-04", 110)
+        self.add("2025-07-01", "2025-07-03", 110)
+        self.add("2025-07-10", "2025-07-15", 275)
+        self.add("2025-07-20", "2025-07-21", 55)
+        self.add("2025-07-25", "2025-07-26", 55, "Cancelled")   # cancelled bookings don't count
+        self.add("2025-12-30", "2026-01-02", 165)                # counted in the month it starts
+        self.add("2024-07-01", "2024-07-02", 55)                 # other year ignored
+        res = self.get("?year=2025")
+        self.assertEqual(res.status_code, 200)
+        body = res.get_json()
+        self.assertEqual(body["busiest_month"], "July")
+        self.assertEqual(body["busiest_month_rentals"], 3)
+        self.assertEqual(body["total_rentals"], 5)
+        july = body["by_month"][6]
+        self.assertEqual((july["rentals"], july["rental_days"], july["revenue"]), (3, 8, 440.0))
+        self.assertEqual(body["by_month"][11]["rentals"], 1)
+        self.assertEqual(len(body["by_month"]), 12)
+
+    def test_tie_and_empty_year(self):
+        self.add("2025-03-02", "2025-03-04", 110)
+        self.add("2025-05-02", "2025-05-04", 110)
+        body = self.get("?year=2025").get_json()
+        self.assertIsNone(body["busiest_month"])
+        self.assertEqual(body["busiest_months"], ["March", "May"])
+        body = self.get("?year=2030").get_json()
+        self.assertEqual((body["total_rentals"], body["busiest_months"]), (0, []))
+
+    def test_default_year_and_bad_input(self):
+        self.assertEqual(self.get().get_json()["year"], TODAY.year)
+        self.assertEqual(self.get("?year=abc").status_code, 400)
+        self.assertEqual(self.get("?year=1800").status_code, 400)
+
+
+class ModifyReservationTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        res = self.book(self.emily(), "ABCD123", d(5), d(7))
+        self.rid = res.get_json()["rental"]["rental_id"]
+
+    def patch(self, body, rid=None, headers=None):
+        return self.c.patch(f"/api/rentals/{rid or self.rid}", json=body,
+                            headers=headers if headers is not None else self.floor())
+
+    def test_staff_change_dates_reprices(self):
+        res = self.patch({"pickup_date": d(6), "return_date": d(10)})
+        self.assertEqual(res.status_code, 200, res.get_json())
+        body = res.get_json()
+        self.assertEqual((body["rental"]["pickup_date"], body["rental"]["return_date"]), (d(6), d(10)))
+        self.assertEqual(body["rental"]["total_cost"], 220.0)
+        self.assertEqual(body["rental"]["employee_id"], 2)
+        self.assertEqual(body["previous"]["total_cost"], 110.0)
+        self.assertEqual(body["rental"]["rental_status"], "Reserved")
+
+    def test_extend_over_own_dates_is_allowed(self):
+        self.assertEqual(self.patch({"return_date": d(9)}).status_code, 200)
+
+    def test_change_car(self):
+        res = self.patch({"license_plate": "efgh-456"})
+        self.assertEqual(res.status_code, 200, res.get_json())
+        self.assertEqual(res.get_json()["rental"]["license_plate"], "EFGH456")
+        self.assertEqual(res.get_json()["rental"]["total_cost"], 150.0)
+        # the old car is free again
+        self.assertEqual(self.book(self.noah(), "ABCD123", d(5), d(7)).status_code, 201)
+
+    def test_conflicts_and_blocks(self):
+        self.book(self.noah(), "ABCD123", d(9), d(11))
+        self.assertEqual(self.patch({"return_date": d(10)}).status_code, 409)
+        self.conn.raw("INSERT INTO vehicle_availability (license_plate,start_date,end_date,status) "
+                      "VALUES ('EFGH456',?,?,'Maintenance')", (d(4), d(8))); self.conn.commit()
+        self.assertEqual(self.patch({"license_plate": "EFGH456"}).status_code, 409)
+
+    def test_licence_rule_uses_customer_licence(self):
+        rid = self.book(self.noah(), "ABCD123", d(20), d(21)).get_json()["rental"]["rental_id"]
+        self.assertEqual(self.patch({"license_plate": "EFGH456"}, rid=rid).status_code, 409)
+
+    def test_rules_and_validation(self):
+        self.assertEqual(self.patch({}).status_code, 400)
+        self.assertEqual(self.patch({"pickup_date": d(5)}).status_code, 400)          # nothing changed
+        self.assertEqual(self.patch({"pickup_date": d(-1)}).status_code, 400)         # in the past
+        self.assertEqual(self.patch({"return_date": d(40)}).status_code, 400)         # over 30 days
+        self.assertEqual(self.patch({"return_date": "tomorrow"}).status_code, 400)
+        self.assertEqual(self.patch({"license_plate": "ZZZ999"}).status_code, 404)
+        self.assertEqual(self.patch({"return_date": d(8)}, rid=999).status_code, 404)
+
+    def test_only_reserved_and_only_staff(self):
+        self.assertEqual(self.patch({"return_date": d(8)}, headers=self.emily()).status_code, 403)
+        self.assertEqual(self.patch({"return_date": d(8)}, headers={}).status_code, 401)
+        self.c.post(f"/api/rentals/{self.rid}/cancel", headers=self.emily())
+        self.assertEqual(self.patch({"return_date": d(8)}).status_code, 409)
+
+    def test_staff_lookup(self):
+        self.book(self.emily(), "EFGH456", d(3), d(4))
+        f = self.floor()
+        res = self.c.get("/api/rentals?status=reserved&q=abcd", headers=f).get_json()
+        self.assertEqual([r["rental_id"] for r in res["rentals"]], [self.rid])
+        self.assertEqual(self.c.get("/api/rentals?q=EMILY", headers=f).get_json()["count"], 2)
+        self.assertEqual(self.c.get("/api/rentals?q=efgh", headers=f).get_json()["count"], 1)
+        self.assertEqual(self.c.get("/api/rentals", headers=f).get_json()["count"], 2)
+        self.assertEqual(self.c.get("/api/rentals?status=lost", headers=f).status_code, 400)
+        self.assertEqual(self.c.get("/api/rentals", headers=self.emily()).status_code, 403)
 
 
 if __name__ == "__main__":
