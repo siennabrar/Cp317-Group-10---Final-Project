@@ -107,26 +107,30 @@ def customer_preferences():
         f"ON v.license_plate = r.license_plate WHERE {NOT_CANCELLED} "
         "GROUP BY v.make, v.model ORDER BY n DESC, v.make, v.model LIMIT 10")
     per_customer = db.query_all(
-        "SELECT c.customer_id, c.first_name, c.last_name, v.vehicle_type, COUNT(*) AS n "
-        "FROM rental r JOIN customer c ON c.customer_id = r.customer_id "
-        "JOIN vehicle v ON v.license_plate = r.license_plate "
+        "SELECT r.customer_id, v.vehicle_type, COUNT(*) AS n "
+        "FROM rental r JOIN vehicle v ON v.license_plate = r.license_plate "
         f"WHERE {NOT_CANCELLED} "
-        "GROUP BY c.customer_id, c.first_name, c.last_name, v.vehicle_type")
+        "GROUP BY r.customer_id, v.vehicle_type")
 
-    customers = {}
+    # Totals only: no names or IDs leave this report (ADM-3: no individual customers shown).
+    totals = {}
     for r in per_customer:
-        c = customers.setdefault(r["customer_id"], {
-            "customer_id": r["customer_id"], "customer_name": f"{r['first_name']} {r['last_name']}",
-            "total_rentals": 0, "types": {}})
-        c["total_rentals"] += int(r["n"])
-        c["types"][r["vehicle_type"]] = int(r["n"])
+        totals[r["customer_id"]] = totals.get(r["customer_id"], 0) + int(r["n"])
+    repeat_ids = {cid for cid, n in totals.items() if n >= 2}
+    repeat_types = {}
+    for r in per_customer:
+        if r["customer_id"] in repeat_ids:
+            repeat_types[r["vehicle_type"]] = repeat_types.get(r["vehicle_type"], 0) + int(r["n"])
+    # Kept for the reports page: one row per customer with NO name or ID, just counts.
     favourites = []
-    for c in customers.values():
-        fav = sorted(c["types"].items(), key=lambda kv: (-kv[1], kv[0]))[0]
-        favourites.append({"customer_id": c["customer_id"], "customer_name": c["customer_name"],
-                           "total_rentals": c["total_rentals"], "favourite_vehicle_type": fav[0],
+    for cid, n in totals.items():
+        types = {r["vehicle_type"]: int(r["n"]) for r in per_customer if r["customer_id"] == cid}
+        fav = sorted(types.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+        favourites.append({"total_rentals": n, "favourite_vehicle_type": fav[0],
                            "favourite_type_rentals": fav[1]})
-    favourites.sort(key=lambda c: (-c["total_rentals"], c["customer_id"]))
+    favourites.sort(key=lambda c: (-c["total_rentals"], c["favourite_vehicle_type"]))
+    repeat_total = sum(repeat_types.values())
+    repeat_list = sorted(repeat_types.items(), key=lambda kv: (-kv[1], kv[0]))
 
     return jsonify({
         "total_rentals_counted": total,
@@ -134,4 +138,54 @@ def customer_preferences():
                              "share_pct": _pct(int(r["n"]), total)} for r in by_type],
         "top_models": [{"make": r["make"], "model": r["model"], "rentals": int(r["n"])} for r in by_model],
         "customer_favourites": favourites[:50],
+        "repeat_customers": {
+            "count": len(repeat_ids),
+            "rentals": repeat_total,
+            "by_vehicle_type": [{"vehicle_type": t, "rentals": n, "share_pct": _pct(n, repeat_total)}
+                                for t, n in repeat_list],
+            "favourite_vehicle_type": repeat_list[0][0] if repeat_list else None,
+        },
+    })
+
+
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July",
+               "August", "September", "October", "November", "December")
+
+
+@bp.get("/busiest-periods")
+@security.require("manager")
+def busiest_periods():
+    """Bookings per month for one year (by pickup date), and the busiest month. ?year=2026"""
+    year_arg = request.args.get("year")
+    if year_arg:
+        if not year_arg.isdigit() or not 2000 <= int(year_arg) <= 2100:
+            raise ApiError(400, "year must be a 4-digit year, e.g. 2026.", "year")
+        year = int(year_arg)
+    else:
+        year = services.today().year
+    rows = db.query_all(
+        "SELECT r.pickup_date, r.return_date, r.total_cost FROM rental r "
+        f"WHERE {NOT_CANCELLED} AND r.pickup_date >= %s AND r.pickup_date <= %s",
+        (f"{year}-01-01", f"{year}-12-31"))
+
+    months = [{"month": m + 1, "name": MONTH_NAMES[m], "rentals": 0, "rental_days": 0, "revenue": 0.0}
+              for m in range(12)]
+    for r in rows:
+        p, q = services.to_date(r["pickup_date"]), services.to_date(r["return_date"])
+        m = months[p.month - 1]
+        m["rentals"] += 1
+        m["rental_days"] += services.rental_days(p, q)
+        m["revenue"] += services.money(r["total_cost"]) or 0
+    for m in months:
+        m["revenue"] = round(m["revenue"], 2)
+
+    top = max(m["rentals"] for m in months)
+    busiest = [m["name"] for m in months if top and m["rentals"] == top]
+    return jsonify({
+        "year": year,
+        "total_rentals": len(rows),
+        "busiest_month": busiest[0] if len(busiest) == 1 else None,
+        "busiest_months": busiest,
+        "busiest_month_rentals": top,
+        "by_month": months,
     })
