@@ -1,4 +1,4 @@
-from flask import Blueprint, g, jsonify
+from flask import Blueprint, g, jsonify, request
 
 from .. import db, security, services
 from ..errors import ApiError
@@ -27,11 +27,55 @@ def my_rentals():
     return jsonify({"count": len(rows), "rentals": [services.rental_out(r) for r in rows]})
 
 
+RENTAL_STATUSES = ("Reserved", "Active", "Completed", "Cancelled")
+
+
+@bp.get("")
+@security.require("staff")
+def list_rentals():
+    """Staff lookup: ?status=Reserved&q=<customer name, email or plate>"""
+    clauses, params = [], []
+    status = (request.args.get("status") or "").strip().capitalize()
+    if status:
+        if status not in RENTAL_STATUSES:
+            raise ApiError(400, "status must be one of: " + ", ".join(RENTAL_STATUSES) + ".", "status")
+        clauses.append("r.rental_status = %s")
+        params.append(status)
+    q = (request.args.get("q") or "").strip().lower()
+    if q:
+        like = f"%{q[:50]}%"
+        clauses.append("(LOWER(c.first_name) LIKE %s OR LOWER(c.last_name) LIKE %s "
+                       "OR LOWER(c.email) LIKE %s OR LOWER(r.license_plate) LIKE %s)")
+        params += [like, like, like, like]
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    rows = db.query_all(services.RENTAL_SELECT + where +
+                        " ORDER BY r.pickup_date DESC, r.rental_id DESC LIMIT 200", params)
+    return jsonify({"count": len(rows), "rentals": [services.rental_out(r) for r in rows]})
+
+
 def _locked_rental(rental_id):
     row = db.query_one("SELECT * FROM rental WHERE rental_id = %s FOR UPDATE", (rental_id,))
     if not row:
         raise ApiError(404, "Rental not found.")
     return row
+
+
+@bp.patch("/<int:rental_id>")
+@security.require("staff")
+def modify_rental(rental_id):
+    """Staff change a reserved booking: any of pickup_date, return_date, license_plate."""
+    data = json_body()
+    if not any(k in data for k in ("pickup_date", "return_date", "license_plate")):
+        raise ApiError(400, "Send at least one of pickup_date, return_date or license_plate.")
+    raw = _locked_rental(rental_id)
+    before = services.get_rental(rental_id)
+    plate = normalize_plate(data["license_plate"]) if "license_plate" in data else raw["license_plate"]
+    pickup = parse_date(data["pickup_date"], "pickup_date") if "pickup_date" in data \
+        else services.to_date(raw["pickup_date"])
+    return_ = parse_date(data["return_date"], "return_date") if "return_date" in data \
+        else services.to_date(raw["return_date"])
+    services.modify_reservation(raw, plate, pickup, return_, g.user["id"])
+    return jsonify({"rental": services.get_rental(rental_id), "previous": before})
 
 
 @bp.post("/<int:rental_id>/cancel")
