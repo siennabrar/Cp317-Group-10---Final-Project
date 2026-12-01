@@ -44,7 +44,7 @@
     max = max || Math.max.apply(null, rows.map(function (r) { return r.value; })) || 1;
     el.innerHTML = rows.map(function (r) {
       var w = Math.max(0, Math.min(100, (r.value / max) * 100));
-      return '<div class="bar">' +
+      return '<div class="bar' + (r.highlight ? ' bar--top' : '') + '">' +
         '<span class="bar__label">' + esc(r.label) + '</span>' +
         '<span class="bar__track"><span class="bar__fill" style="width:' + w.toFixed(1) + '%"></span></span>' +
         '<span class="bar__value">' + esc(r.text) + '</span>' +
@@ -165,7 +165,33 @@
     }).catch(function (err) { fail('pref-error', err); });
   }
 
-  var LOADERS = { daily: loadDaily, utilization: loadUtilization, preferences: loadPreferences };
+  /* ---------- Busiest rental periods (part of customer preferences) ---------- */
+
+  var yearSelect = document.getElementById('busy-year');
+  var thisYear = new Date().getFullYear();
+  yearSelect.innerHTML = [thisYear, thisYear - 1, thisYear - 2].map(function (y) {
+    return '<option value="' + y + '">' + y + '</option>';
+  }).join('');
+  yearSelect.addEventListener('change', loadBusiest);
+
+  function loadBusiest() {
+    document.getElementById('busy-error').hidden = true;
+    Api.busiestPeriods(yearSelect.value).then(function (r) {
+      var busiest = r.busiest_months || [];
+      document.getElementById('busy-note').textContent = r.total_rentals
+        ? r.total_rentals + ' bookings in ' + r.year + ' (by pickup date). Busiest: ' + busiest.join(' and ') +
+          (busiest.length > 1 ? ' (tied)' : '') + ', with ' + r.busiest_month_rentals + ' booking' + (r.busiest_month_rentals === 1 ? '' : 's') + '.'
+        : 'No bookings in ' + r.year + ' yet.';
+      bars(document.getElementById('busy-bars'), r.by_month.map(function (m) {
+        return {
+          label: m.name.slice(0, 3), value: m.rentals, highlight: busiest.indexOf(m.name) !== -1,
+          text: m.rentals + ' · ' + Helpers.money(m.revenue)
+        };
+      }), Math.max(1, r.busiest_month_rentals), 'No bookings yet.');
+    }).catch(function (err) { fail('busy-error', err); });
+  }
+
+  var LOADERS = { daily: loadDaily, utilization: loadUtilization, preferences: function () { loadPreferences(); loadBusiest(); } };
 
   var start = (location.hash || '').slice(1);
   showTab(LOADERS[start] ? start : 'daily');

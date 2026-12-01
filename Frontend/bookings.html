@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriveEasy · Bookings</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="bookings">
+  <div class="app">
+    <nav class="nav" id="nav"></nav>
+
+    <!-- Staff: find a booking and change its dates or car -->
+    <main class="container">
+      <header class="page-head">
+        <h1>Bookings</h1>
+        <p class="muted">Find a booking by customer name, email or plate. Reserved bookings can be changed or cancelled; the price updates automatically.</p>
+      </header>
+
+      <form class="panel report-controls" id="find-form">
+        <label class="grow">
+          Search
+          <input type="search" id="find-q" placeholder="Customer name, email or plate">
+        </label>
+        <label>
+          Status
+          <select id="find-status">
+            <option value="">All</option>
+            <option value="Reserved" selected>Reserved</option>
+            <option value="Active">Active</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </label>
+        <button class="btn btn--primary" type="submit">Search</button>
+      </form>
+
+      <div class="alert" id="error" role="alert" hidden></div>
+      <p class="result-count" id="count"></p>
+
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table--keep">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Customer</th>
+                <th>Car</th>
+                <th>Dates</th>
+                <th class="num">Total</th>
+                <th>Status</th>
+                <th aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody id="results">
+              <tr><td colspan="7" class="muted center">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer container">
+      <span>CP317A · Group 10</span>
+      <span>Connected to the Flask API</span>
+    </footer>
+  </div>
+
+  <!-- Change booking pop-up -->
+  <div class="modal-back" id="modal" hidden>
+    <form class="modal panel" id="change-form">
+      <h2 id="change-title">Change booking</h2>
+      <p class="muted" id="change-who"></p>
+      <div class="form-row">
+        <label>
+          Pickup date
+          <input type="date" id="change-pickup" required>
+        </label>
+        <label>
+          Return date
+          <input type="date" id="change-return" required>
+        </label>
+      </div>
+      <label>
+        Car
+        <select id="change-car"></select>
+      </label>
+      <dl class="summary" id="change-price"></dl>
+      <div class="alert" id="change-error" role="alert" hidden></div>
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close>Close</button>
+        <button type="submit" class="btn btn--primary" id="change-save">Save changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Cancel pop-up -->
+  <div class="modal-back" id="cancel-modal" hidden>
+    <div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Cancel this booking?</h2>
+      <p class="muted" id="cancel-text"></p>
+      <div class="alert" id="cancel-error" role="alert" hidden></div>
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close>Keep booking</button>
+        <button type="button" class="btn btn--danger" id="cancel-confirm">Cancel booking</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/bookings.js"></script>
+</body>
+</html>

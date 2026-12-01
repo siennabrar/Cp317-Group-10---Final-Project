@@ -124,6 +124,21 @@
       eq(H.mostUsedTypes([{ vehicle_type: 'SUV', rentals: 0 }]), []);
     });
 
+    group('Staff bookings · Change dates or car');
+    var booking = { pickup_date: '2026-12-10', return_date: '2026-12-12', license_plate: 'ABCD123', total_cost: 110 };
+    test('only changed fields are sent', function () {
+      eq(H.changedFields(booking, { pickup_date: '2026-12-10', return_date: '2026-12-14', license_plate: 'ABCD123' }), { return_date: '2026-12-14' });
+      eq(H.changedFields(booking, { pickup_date: '2026-12-10', return_date: '2026-12-12', license_plate: 'EFGH456' }), { license_plate: 'EFGH456' });
+    });
+    test('nothing changed sends nothing', function () {
+      eq(H.changedFields(booking, { pickup_date: '2026-12-10', return_date: '2026-12-12', license_plate: 'ABCD123' }), {});
+    });
+    test('price preview = daily rate × days (same as the backend)', function () {
+      eq(H.estimateCost(55, '2026-12-10', '2026-12-14'), 220);
+      eq(H.estimateCost(80, '2026-12-10', '2026-12-10'), 80);
+      eq(H.estimateCost(80, '2026-12-14', '2026-12-10'), null);
+    });
+
     /* ---------------- Part 2: live API (backend must be running) ---------------- */
 
     function live(name, promise) {
@@ -172,6 +187,23 @@
             .then(function () {
               return live('manager can open manager reports', utilWith('sienna.brar@rental.com', 'Manager123!')
                 .then(function (r) { ok(r.status === 200, 'status ' + r.status); }));
+            });
+        })
+        .then(function () {
+          function getWith(kind, email, password, path) {
+            return Api.login(email, password, kind).then(function (d) {
+              return fetch(API_BASE + path, { headers: { Authorization: 'Bearer ' + d.token } });
+            });
+          }
+          return live('staff can search bookings', getWith('employee', 'prashant.upad@rental.com', 'Floor123!', '/rentals?status=Reserved')
+            .then(function (r) { ok(r.status === 200, 'status ' + r.status); }))
+            .then(function () {
+              return live('customers cannot search all bookings', getWith('customer', 'emily.t@gmail.com', 'pass1', '/rentals')
+                .then(function (r) { ok(r.status === 403, 'status ' + r.status); }));
+            })
+            .then(function () {
+              return live('busiest periods returns all 12 months', getWith('employee', 'sienna.brar@rental.com', 'Manager123!', '/reports/busiest-periods?year=2026')
+                .then(function (r) { return r.json(); }).then(function (d) { ok(d.by_month.length === 12, 'got ' + d.by_month.length); }));
             });
         });
     }).catch(function () {

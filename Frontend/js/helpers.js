@@ -101,6 +101,21 @@ var Helpers = (function () {
     return { count: repeat.length, byType: byType };
   }
 
+  // Booking changes: only send the fields staff actually changed
+  function changedFields(rental, form) {
+    var out = {};
+    if (form.pickup_date && form.pickup_date !== rental.pickup_date) out.pickup_date = form.pickup_date;
+    if (form.return_date && form.return_date !== rental.return_date) out.return_date = form.return_date;
+    if (form.license_plate && form.license_plate !== rental.license_plate) out.license_plate = form.license_plate;
+    return out;
+  }
+
+  // Price preview, same rule as the backend: daily rate x days (at least 1)
+  function estimateCost(dailyRate, start, end) {
+    if (dailyRate == null || !parseDate(start) || !parseDate(end) || end < start) return null;
+    return Math.round(Number(dailyRate) * rentalDays(start, end) * 100) / 100;
+  }
+
   function money(n) {
     if (n == null) return '—';
     return '$' + Number(n).toFixed(2).replace(/\.00$/, '');
@@ -127,6 +142,8 @@ var Helpers = (function () {
     rentalLabel: rentalLabel,
     mostUsedTypes: mostUsedTypes,
     repeatCustomerSummary: repeatCustomerSummary,
+    changedFields: changedFields,
+    estimateCost: estimateCost,
     money: money,
     prettyDate: prettyDate
   };

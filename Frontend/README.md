@@ -12,7 +12,8 @@ Plain **HTML, CSS and JavaScript**, connected to the Flask backend in `../backen
 | **REP-1** Staff Dashboard | Staff-only daily view: summary tiles, pickups (with Check out), returns (with Check in), cars on rent right now, upcoming reservations for the next 7 days, and cancelled bookings. Pick any day with the date box. | `dashboard.html` |
 | **ADM-1** M-Rental Report | Manager-only: pick a day and see its totals (pickups, returns, cars on rent, cancellations, revenue). No customer names. | `reports.html` → Daily rentals |
 | **M-Vehicle Utilization** | Manager-only: pick a date range; utilization %, rentals, days rented and revenue per vehicle type, most-rented type highlighted. | `reports.html` → Vehicle utilization |
-| **M-Customer Preferences** | Manager-only: rentals by vehicle type, most rented models, and which types repeat customers (2+ rentals) prefer. Totals only, no individual customers shown. | `reports.html` → Customer preferences |
+| **M-Customer Preferences** | Manager-only: rentals by vehicle type, most rented models, and which types repeat customers (2+ rentals) prefer. Busiest rental periods: bookings and revenue per month for a chosen year, busiest month highlighted. Totals only, no individual customers shown. | `reports.html` → Customer preferences |
+| **Staff: change a booking** | Staff and managers search bookings by customer name, email or plate and status. A reserved booking's dates or car can be changed with a live price preview; the backend checks availability and licence class and recalculates the price. Bookings can also be cancelled here. | `bookings.html` |
 | **REP-2** Vehicle Status Management | Staff-only fleet table: check out, check in, flag maintenance (note + return date), mark repaired, ready/not ready. | `staff.html` |
 
 ## Run it
@@ -54,7 +55,8 @@ index.html        search + reserve (UI-1, UI-2, UI-3)
 login.html        sign in / create account (UI-3)
 my-rentals.html   rental history + cancel (UI-4, UI-5)
 dashboard.html    daily dashboard, staff only (REP-1)
-reports.html      manager reports, manager only (ADM-1, utilization, preferences)
+reports.html      manager reports, manager only (ADM-1, utilization, preferences + busiest months)
+bookings.html     find, change or cancel bookings, staff only
 staff.html        fleet status, staff only (REP-2)
 tests.html        frontend tests + live API checks
 css/styles.css
@@ -62,7 +64,7 @@ js/config.js      API_BASE (backend address)
 js/api.js         every call to the backend + the login session
 js/helpers.js     date rules, licence check, rental grouping (tested in tests.html)
 js/nav.js         top menu, sign-out, page access checks
-js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js  js/reports.js   one script per page
+js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js  js/reports.js  js/bookings.js   one script per page
 ```
 
 ## How the frontend talks to the backend
@@ -84,12 +86,16 @@ js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js  js/repor
 | Manager: daily rentals | `GET /api/reports/daily-rentals?date=` (only the totals are shown) |
 | Manager: vehicle utilization | `GET /api/reports/vehicle-utilization?start_date&end_date` |
 | Manager: customer preferences | `GET /api/reports/customer-preferences` |
+| Manager: busiest months | `GET /api/reports/busiest-periods?year=` |
+| Staff: find bookings | `GET /api/rentals?status=&q=` |
+| Staff: change a booking | `PATCH /api/rentals/{id}` with any of `pickup_date`, `return_date`, `license_plate` |
+| Staff: cancel a booking | `POST /api/rentals/{id}/cancel` |
 | Check out / check in | `POST /api/rentals/{id}/check-out`, `POST /api/rentals/{id}/check-in` |
 | Flag / repaired / ready | `POST /api/vehicles/{plate}/maintenance`, `POST /api/vehicles/{plate}/repaired`, `PATCH /api/vehicles/{plate}/ready` |
 
 ## Testing
 
-- **`tests.html`**: 20 tests of the page logic (date rules, licence check, Upcoming/Current/Past grouping, who can cancel, report totals with no customer names). When the backend is running, it also runs 8 live API checks, including floor staff being refused the manager reports. Expected: **28 passed, 0 failed**.
+- **`tests.html`**: 23 tests of the page logic (date rules, licence check, Upcoming/Current/Past grouping, who can cancel, report totals with no customer names, booking changes and price preview). When the backend is running, it also runs 11 live API checks, including floor staff being refused the manager reports and customers being refused the staff booking search. Expected: **34 passed, 0 failed**.
 - **Manual test cases** (all passed against the backend in SQLite mode):
 
 | # | Story | Steps | Expected |
@@ -115,3 +121,9 @@ js/browse.js  js/login.js  js/rentals.js  js/dashboard.js  js/staff.js  js/repor
 | 19 | Utilization | Reports → Vehicle utilization, change the dates, Update | Table and bars refresh; most-rented type highlighted; "To" before "From" shows an error |
 | 20 | Preferences | Reports → Customer preferences | Rentals by type, top models, repeat-customer preferences; no names |
 | 21 | Security | Open `reports.html` as floor staff, then as a customer | Staff: back to dashboard with "Reports are for manager accounts only"; customer: sent to staff sign-in |
+| 22 | Bookings | As staff, Bookings → search "emily" → Change → pick the CR-V and add 2 days | Price preview updates; after saving: "Price $110 → $320" and the row shows the new car and dates |
+| 23 | Bookings | Change Emily's booking to the F-750 (needs a D licence) | Error: licence class G does not permit this vehicle; nothing saved |
+| 24 | Bookings | Open Change and save without changing anything | "Nothing has changed yet" |
+| 25 | Bookings | Cancel a reserved booking | Toast "Booking #… cancelled"; it leaves the Reserved list |
+| 26 | Busiest | As manager, Reports → Customer preferences | Busiest rental periods for 2026 shows July highlighted (4 bookings) |
+| 27 | Security | Open `bookings.html` as a customer | Sent to staff sign-in |

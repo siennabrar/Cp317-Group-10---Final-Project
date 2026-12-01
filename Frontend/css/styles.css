@@ -240,3 +240,14 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .table--keep th, .table--keep td { display: table-cell; width: auto; padding: 8px 8px; border-bottom: 1px solid var(--line); }
   .table--keep th.num, .table--keep td.num { text-align: right; }
 }
+
+/* Bookings page + busiest periods */
+.report-controls .grow { flex: 1; min-width: 220px; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.panel-head h2 { margin-bottom: 4px; }
+.year-pick { min-width: 120px; }
+.bars--months .bar { grid-template-columns: 50px 1fr 120px; }
+.bar--top .bar__label { color: var(--accent); }
+.bar--top .bar__fill { background: #0b4a3e; }
+.bar--top .bar__value { color: var(--ink); font-weight: 700; }
+#change-car { width: 100%; }

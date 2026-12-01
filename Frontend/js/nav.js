@@ -16,6 +16,7 @@ function renderNav() {
   if (user && user.kind === 'customer') links += link('my-rentals.html', 'My rentals', 'rentals');
   if (user && user.kind === 'employee') {
     links += link('dashboard.html', 'Dashboard', 'dashboard');
+    links += link('bookings.html', 'Bookings', 'bookings');
     links += link('staff.html', 'Fleet', 'staff');
     if (user.employee_type === 'Manager') links += link('reports.html', 'Reports', 'reports');
   }

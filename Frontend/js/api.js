@@ -94,6 +94,11 @@ var Api = {
     return apiRequest('GET', '/reports/vehicle-utilization?' + q.toString());
   },
   customerPreferences: function () { return apiRequest('GET', '/reports/customer-preferences'); },
+  busiestPeriods: function (year) { return apiRequest('GET', '/reports/busiest-periods?year=' + year); },
+
+  // Staff booking lookup and changes
+  findRentals: function (status, q) { return apiRequest('GET', '/rentals?' + new URLSearchParams({ status: status || '', q: q || '' })); },
+  modifyRental: function (id, changes) { return apiRequest('PATCH', '/rentals/' + id, changes); },
   dailyReport: function (day) {
     return apiRequest('GET', '/reports/daily-rentals?date=' + encodeURIComponent(day));
   },
